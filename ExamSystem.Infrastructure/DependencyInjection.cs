@@ -1,0 +1,26 @@
+﻿using ExamSystem.Application.Interfaces;
+using ExamSystem.Application.Interfaces.Exams;
+using ExamSystem.Infrastructure.Persistence;
+using ExamSystem.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ExamSystem.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
+    {
+        //connectionString
+        services.AddDbContext<AppDBcontext>(o => o.UseSqlServer(connectionString));
+
+        //Generic Repository
+        services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+
+        //Other Repositories
+        services.AddScoped<IExamRepository, ExamRepo>();
+
+        return services;
+    }
+
+}

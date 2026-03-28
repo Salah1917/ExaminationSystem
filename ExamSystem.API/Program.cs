@@ -1,10 +1,8 @@
-using ExamSystem.Application.Common;
-using ExamSystem.Application.Interfaces;
-using ExamSystem.Application.Interfaces.Exams;
-using ExamSystem.Infrastructure.Persistence;
-using ExamSystem.Infrastructure.Repositories;
+using ExamSystem.Application;
+using ExamSystem.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using System.Reflection;
+
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,11 +12,12 @@ builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddDbContext<AppDBcontext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
-builder.Services.AddScoped<IExamRepository, ExamRepo>();
-builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(AssemblyMarker).Assembly));
 
+// Infrastructure Layer DependencyInjections
+builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("DefaultConnection")!);
+
+// Application Layer DependencyInjections
+builder.Services.AddApplication();
 
 var app = builder.Build();
 

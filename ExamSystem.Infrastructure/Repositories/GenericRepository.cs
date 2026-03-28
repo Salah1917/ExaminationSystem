@@ -1,5 +1,6 @@
 ﻿using ExamSystem.Application.Interfaces;
 using ExamSystem.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace ExamSystem.Infrastructure.Repositories;
 
@@ -22,11 +23,14 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         throw new NotImplementedException();
     }
 
-    public Task<List<T>> GetAllAsync()
+    public async Task<List<T>> GetAllAsync()
     {
-        throw new NotImplementedException();
+       return await _context.Set<T>().AsNoTracking().ToListAsync();
     }
-
+    public IQueryable<T> GetQueryable()
+    {
+        return _context.Set<T>().AsNoTracking().AsQueryable();
+    }
     public Task<T> GetByIdAsync(int id)
     {
         throw new NotImplementedException();

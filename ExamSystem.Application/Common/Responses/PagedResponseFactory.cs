@@ -4,6 +4,7 @@ public static class PagedResponseFactory
 {
     public static PagedResponse<T> Create<T>(
         T data,
+        string code,
         int pageNumber,
         int pageSize,
         int totalCount)
@@ -11,7 +12,7 @@ public static class PagedResponseFactory
         return new PagedResponse<T>
         {
             Success = true,
-            Code = "SUCCESS",
+            Code = code,
             Data = data,
             Pagination = new Pagination
             {
