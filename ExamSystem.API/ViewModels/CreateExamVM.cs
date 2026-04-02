@@ -1,7 +1,6 @@
-﻿namespace ExamSystem.API.ViewModels
+﻿namespace ExamSystem.API.ViewModels;
+
+public class CreateExamVM
 {
-    public class CreateExamVM
-    {
-        public string Title { get; set; }
-    }
+    public string Title { get; set; }
 }

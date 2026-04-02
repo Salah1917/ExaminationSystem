@@ -1,8 +1,7 @@
-﻿namespace ExamSystem.API.ViewModels
+﻿namespace ExamSystem.API.ViewModels;
+
+public class getAllExamsVM
 {
-    public class getAllExamsVM
-    {
-        public int pageNumber { get; set; }
-        public int pageSize { get; set; }
-    }
+    public int pageNumber { get; set; }
+    public int pageSize { get; set; }
 }

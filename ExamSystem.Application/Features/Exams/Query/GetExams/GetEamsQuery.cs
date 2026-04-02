@@ -1,14 +1,14 @@
 ﻿using ExamSystem.Application.Common.Responses;
 using ExamSystem.Application.Features.Exams.DTOs;
 using ExamSystem.Application.Interfaces.Exams;
-using Microsoft.EntityFrameworkCore;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace ExamSystem.Application.Features.Exams.Query.GetExams;
 
 public class GetExamsQuery : IRequest<PagedResponse<List<ExamDTO>>>
 {
-    public GetExamsQuery(int _pageNumber , int _pageSize)
+    public GetExamsQuery(int _pageNumber, int _pageSize)
     {
         PageNumber = _pageNumber;
         PageSize = _pageSize;
@@ -31,7 +31,7 @@ public class GetExamsHandler : IRequestHandler<GetExamsQuery, PagedResponse<List
 
         var totalCount = await query.CountAsync();
 
-        var res = await query.Skip((request.PageNumber - 1 )* request.PageSize)
+        var res = await query.Skip((request.PageNumber - 1) * request.PageSize)
             .Take(request.PageSize)
             .Select(ex => new ExamDTO
             {
