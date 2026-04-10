@@ -1,6 +1,6 @@
 ﻿using ExamSystem.Application.Interfaces;
 using ExamSystem.Application.Interfaces.Exams;
-using ExamSystem.Infrastructure.Persistence;
+using ExamSystem.Infrastructure.Persistence.Context;
 using ExamSystem.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

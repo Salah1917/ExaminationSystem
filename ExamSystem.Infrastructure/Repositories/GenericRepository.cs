@@ -1,5 +1,5 @@
 ﻿using ExamSystem.Application.Interfaces;
-using ExamSystem.Infrastructure.Persistence;
+using ExamSystem.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
 namespace ExamSystem.Infrastructure.Repositories;

@@ -1,6 +1,6 @@
 ﻿using ExamSystem.Application.Interfaces.Exams;
 using ExamSystem.Domain.Entities.Exams;
-using ExamSystem.Infrastructure.Persistence;
+using ExamSystem.Infrastructure.Persistence.Context;
 
 namespace ExamSystem.Infrastructure.Repositories;
 
