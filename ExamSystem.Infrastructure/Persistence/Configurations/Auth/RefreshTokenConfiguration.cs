@@ -43,10 +43,7 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Auth
 
             builder.HasIndex(x => x.ExpiresAt);
 
-            builder.HasOne(x => x.User)
-                .WithMany(x => x.RefreshTokens)
-                .HasForeignKey(x => x.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
+            builder.HasIndex(x => x.TokenHash).IsUnique();
         }
     }
 }

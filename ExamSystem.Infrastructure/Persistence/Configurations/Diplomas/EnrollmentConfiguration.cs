@@ -34,10 +34,7 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Diplomas
 
             builder.HasIndex(x => x.DiplomaId);
 
-            builder.HasOne(x => x.Student)
-                .WithMany(x => x.Enrollments)
-                .HasForeignKey(x => x.StudentId)
-                .OnDelete(DeleteBehavior.Restrict);
+            
 
             builder.HasOne(x => x.Diploma)
                 .WithMany(x => x.Enrollments)

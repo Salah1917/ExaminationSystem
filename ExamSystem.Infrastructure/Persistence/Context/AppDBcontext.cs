@@ -3,11 +3,14 @@ using ExamSystem.Domain.Entities.Diplomas;
 using ExamSystem.Domain.Entities.Exams;
 using ExamSystem.Domain.Entities.Quizzes;
 using ExamSystem.Domain.Entities.Users;
+using ExamSystem.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace ExamSystem.Infrastructure.Persistence.Context;
 
-public class AppDBcontext : DbContext
+public class AppDBcontext : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
     public AppDBcontext(DbContextOptions<AppDBcontext> options) : base(options) { }
 

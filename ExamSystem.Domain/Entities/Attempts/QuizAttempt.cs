@@ -25,7 +25,6 @@ namespace ExamSystem.Domain.Entities.Attempts
         public bool IsDeleted { get; set; } = false;
 
 
-        public AppUser Student { get; set; } = default!;
         public Quiz Quiz { get; set; } = default!;
         public ICollection<AttemptAnswer> AttemptAnswers { get; set; } = new List<AttemptAnswer>();
     }

@@ -59,10 +59,7 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Attempts
 
             builder.HasIndex(x => new { x.QuizId, x.Status });
 
-            builder.HasOne(x => x.Student)
-                .WithMany(x => x.QuizAttempts)
-                .HasForeignKey(x => x.StudentId)
-                .OnDelete(DeleteBehavior.Restrict);
+           
 
             builder.HasOne(x => x.Quiz)
                 .WithMany(x => x.QuizAttempts)
