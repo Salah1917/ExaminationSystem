@@ -12,16 +12,16 @@ public class AppDBcontext : DbContext
     public AppDBcontext(DbContextOptions<AppDBcontext> options) : base(options) { }
 
     public DbSet<Exam> Exams { get; set; }
-    public DbSet<OtpCode> OtpCodes => Set<OtpCode>();
-    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
-    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
-    public DbSet<Diploma> Diplomas => Set<Diploma>();
-    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
-    public DbSet<Quiz> Quizzes => Set<Quiz>();
-    public DbSet<Question> Questions => Set<Question>();
-    public DbSet<Option> Options => Set<Option>();
-    public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
-    public DbSet<AttemptAnswer> AttemptAnswers => Set<AttemptAnswer>();
+    public DbSet<OtpCode> OtpCodes { get; set; }
+    public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<Diploma> Diplomas { get; set; }
+    public DbSet<Enrollment> Enrollments { get; set; }
+    public DbSet<Quiz> Quizzes { get; set; }
+    public DbSet<Question> Questions { get; set; }
+    public DbSet<Option> Options { get; set; }
+    public DbSet<QuizAttempt> QuizAttempts { get; set; }
+    public DbSet<AttemptAnswer> AttemptAnswers { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder builder)
