@@ -17,7 +17,6 @@ namespace ExamSystem.Domain.Entities.Diplomas
         public DateTime UpdatedAt { get; set; }
         public bool IsDeleted { get; set; } = false;
 
-        public AppUser? Student { get; set; }
         public Diploma? Diploma { get; set; }
     }
 }

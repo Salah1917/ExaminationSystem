@@ -54,6 +54,7 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Auth
             builder.HasIndex(x => new { x.Email, x.IsUsed });
 
             builder.HasIndex(x => x.ExpiresAt);
+            builder.HasIndex(x => x.CodeHash).IsUnique();
         }
     }
 }
