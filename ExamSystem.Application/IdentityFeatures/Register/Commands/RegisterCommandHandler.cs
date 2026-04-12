@@ -1,16 +1,20 @@
 ﻿using ExamSystem.Application.Common.Responses;
 using ExamSystem.Application.Interfaces.Auth;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 
 namespace ExamSystem.Application.IdentityFeatures.Register.Commands;
 
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiResponse<string>>
 {
     private readonly IIdentityService _identityService;
+    private readonly IOtpService _OtpService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public RegisterCommandHandler(IIdentityService identityService)
+    public RegisterCommandHandler(IIdentityService identityService, IOtpService otpService)
     {
         _identityService = identityService;
+        _OtpService = otpService;
     }
     public async Task<ApiResponse<string>> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
@@ -27,6 +31,8 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
 
         if (!result.Success)
             return ResponseFactory.Failure<string>("422", string.Join(", ", result.Errors));
+        var ipAddress = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString();
+        await _OtpService.GenerateAndSendOtpAsync(request.Email, ipAddress);
 
         return ResponseFactory.Success("201", "User created");
     }
