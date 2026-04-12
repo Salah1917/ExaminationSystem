@@ -2,7 +2,7 @@
 
 public static class ResponseFactory
 {
-    public static ApiResponse<T> Success<T>(T data, string code = "SUCCESS", string? message = null)
+    public static ApiResponse<T> Success<T>(T data, string code, string? message = null)
     {
         return new ApiResponse<T>
         {
