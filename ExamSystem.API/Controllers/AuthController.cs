@@ -1,5 +1,4 @@
 using ExamSystem.API.ViewModels;
-using ExamSystem.Application.IdentityFeatures.GetOtp.Queries;
 using ExamSystem.Application.IdentityFeatures.Register.Commands;
 using ExamSystem.Application.IdentityFeatures.ResendOtp.Commands;
 using ExamSystem.Application.IdentityFeatures.VerifyOtp.Commands;

@@ -11,10 +11,11 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
     private readonly IOtpService _OtpService;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public RegisterCommandHandler(IIdentityService identityService, IOtpService otpService)
+    public RegisterCommandHandler(IIdentityService identityService, IOtpService otpService , IHttpContextAccessor httpContextAccessor)
     {
         _identityService = identityService;
         _OtpService = otpService;
+        _httpContextAccessor = httpContextAccessor;
     }
     public async Task<ApiResponse<string>> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
