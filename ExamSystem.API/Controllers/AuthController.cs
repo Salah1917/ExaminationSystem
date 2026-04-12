@@ -1,5 +1,4 @@
 using ExamSystem.API.ViewModels;
-using ExamSystem.Application.IdentityFeatures.GetOtp.Queries;
 using ExamSystem.Application.IdentityFeatures.Login.Commands;
 using ExamSystem.Application.IdentityFeatures.Register.Commands;
 using ExamSystem.Application.IdentityFeatures.ResendOtp.Commands;
@@ -63,7 +62,7 @@ namespace ExamSystem.API.Controllers
             {
                 return response.Code switch
                 {
-                    //"EMAIL_NOT_CONFIRMED" => StatusCode(StatusCodes.Status403Forbidden, response),
+                    "EMAIL_NOT_CONFIRMED" => StatusCode(StatusCodes.Status403Forbidden, response),
                     "ACCOUNT_INACTIVE" => StatusCode(StatusCodes.Status403Forbidden, response),
                     "ACCOUNT_LOCKED" => StatusCode(StatusCodes.Status429TooManyRequests, response),
                     "AUTH_TOO_MANY_ATTEMPTS" => StatusCode(StatusCodes.Status429TooManyRequests, response),

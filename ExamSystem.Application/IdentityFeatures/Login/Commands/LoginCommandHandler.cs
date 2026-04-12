@@ -35,13 +35,13 @@ namespace ExamSystem.Application.IdentityFeatures.Login.Commands
                 return ResponseFactory.Failure<LoginResultDto>
                     ("ACCOUNT_LOCKED", "Your account is locked. Please try again later.");
 
-            //if (!user.EmailConfirmed)
-            //    return ResponseFactory.Failure<LoginResultDto>
-            //        ("EMAIL_NOT_CONFIRMED", "Please confirm your email before logging in.");
+            if (!user.EmailConfirmed)
+                return ResponseFactory.Failure<LoginResultDto>
+                    ("EMAIL_NOT_CONFIRMED", "Please confirm your email before logging in.");
 
-            //if (user.IsDeleted || user.AccountStatus != AccountStatus.Active)
-            //    return ResponseFactory.Failure<LoginResultDto>
-            //        ("ACCOUNT_INACTIVE", "Your account is inactive.");
+            if (user.IsDeleted || user.AccountStatus != AccountStatus.Active)
+                return ResponseFactory.Failure<LoginResultDto>
+                    ("ACCOUNT_INACTIVE", "Your account is inactive.");
 
             var passwordValid = await identityService.CheckPasswordAsync(user.Email , request.Password);
 
