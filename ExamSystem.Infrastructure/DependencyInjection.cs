@@ -42,9 +42,6 @@ public static class DependencyInjection
         .AddDefaultTokenProviders();
         services.AddScoped<IOtpService, OtpService>();
         services.AddMemoryCache();
-        services.AddIdentity<ApplicationUser, IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<AppDBcontext>()
-            .AddDefaultTokenProviders();
 
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();

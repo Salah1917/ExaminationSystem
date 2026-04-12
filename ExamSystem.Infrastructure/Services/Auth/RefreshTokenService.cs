@@ -36,7 +36,6 @@ namespace ExamSystem.Infrastructure.Services.Auth
         {
             var entity = new RefreshToken
             {
-                Id = Guid.NewGuid(),
                 UserId = userId,
                 Token = refreshToken,
                 CreatedAt = DateTime.UtcNow,

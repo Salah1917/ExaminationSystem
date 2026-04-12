@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace ExamSystem.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class UpdateAppUserRelationships : Migration
+    public partial class FixIntBug : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -20,15 +20,6 @@ namespace ExamSystem.Infrastructure.Migrations
                 name: "IX_RefreshTokens_TokenHash",
                 table: "RefreshTokens",
                 newName: "IX_RefreshTokens_Token");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "Id",
-                table: "RefreshTokens",
-                type: "uniqueidentifier",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "int")
-                .OldAnnotation("SqlServer:Identity", "1, 1");
 
             migrationBuilder.AddColumn<Guid>(
                 name: "ApplicationUserId",
@@ -163,15 +154,6 @@ namespace ExamSystem.Infrastructure.Migrations
                 name: "IX_RefreshTokens_Token",
                 table: "RefreshTokens",
                 newName: "IX_RefreshTokens_TokenHash");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "Id",
-                table: "RefreshTokens",
-                type: "int",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uniqueidentifier")
-                .Annotation("SqlServer:Identity", "1, 1");
         }
     }
 }

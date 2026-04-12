@@ -46,7 +46,10 @@ namespace ExamSystem.API.Controllers
             var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
             var command = new ResendOtpCommand(request.Email, ipAddress);
             var result = await _mediator.Send(command);
+            if (!result.Success)
+                return BadRequest(result);
 
+            return Ok(result);
         }
 
         [HttpPost("login")]
