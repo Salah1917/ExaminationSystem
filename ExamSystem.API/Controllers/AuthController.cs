@@ -1,4 +1,5 @@
 ﻿using ExamSystem.API.ViewModels;
+using ExamSystem.Application.IdentityFeatures.Login.Commands;
 using ExamSystem.Application.IdentityFeatures.Register.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +15,7 @@ namespace ExamSystem.API.Controllers
         {
             _mediator = mediator;
         }
+
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterVM request)
         {
@@ -21,6 +23,44 @@ namespace ExamSystem.API.Controllers
             var result = await _mediator.Send(command);
             return Ok(result);
 
+        }
+
+        [HttpPost("login")]
+
+        public async Task<IActionResult> Login(LoginRequestViewModel request)
+        {
+            var command = new LoginCommand(request.Email, request.Password);
+            var response = await _mediator.Send(command);
+
+            if (!response.Success)
+            {
+                return response.Code switch
+                {
+                    //"EMAIL_NOT_CONFIRMED" => StatusCode(StatusCodes.Status403Forbidden, response),
+                    "ACCOUNT_INACTIVE" => StatusCode(StatusCodes.Status403Forbidden, response),
+                    "ACCOUNT_LOCKED" => StatusCode(StatusCodes.Status429TooManyRequests, response),
+                    "AUTH_TOO_MANY_ATTEMPTS" => StatusCode(StatusCodes.Status429TooManyRequests, response),
+                    "INVALID_CREDENTIALS" => StatusCode(StatusCodes.Status401Unauthorized, response),
+                    "VALIDATION_ERROR" => BadRequest(response),
+                    _ => BadRequest(response)
+                };
+            }
+
+            var refreshToken = response.Data!.RefreshToken;
+            var refreshTokenExpiresAtUtc = response.Data.RefreshTokenExpiresAtUtc;
+
+            Response.Cookies.Append("refreshToken" , refreshToken, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Expires = refreshTokenExpiresAtUtc,
+                IsEssential = true
+            });
+
+            response.Data.RefreshToken = string.Empty;
+
+            return Ok(response);
         }
     }
 }
