@@ -11,7 +11,7 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Auth
 
             builder.HasKey(x => x.Id);
 
-            builder.Property(x => x.TokenHash)
+            builder.Property(x => x.Token)
                 .HasMaxLength(255)
                 .IsRequired();
 
@@ -39,11 +39,9 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Auth
             builder.HasIndex(x => x.UserId)
                 .HasFilter("[IsRevoked] = 0 AND [IsUsed] = 0");
 
-
-
             builder.HasIndex(x => x.ExpiresAt);
 
-            builder.HasIndex(x => x.TokenHash).IsUnique();
+            builder.HasIndex(x => x.Token).IsUnique();
         }
     }
 }

@@ -18,5 +18,6 @@ namespace ExamSystem.Domain.Entities.Diplomas
         public bool IsDeleted { get; set; } = false;
 
         public Diploma? Diploma { get; set; }
+
     }
 }
