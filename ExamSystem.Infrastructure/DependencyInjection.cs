@@ -1,4 +1,4 @@
-﻿using ExamSystem.Application.Interfaces;
+using ExamSystem.Application.Interfaces;
 using ExamSystem.Application.Interfaces.Auth;
 using ExamSystem.Application.Interfaces.Exams;
 using ExamSystem.Application.Interfaces.Validation;
@@ -40,6 +40,11 @@ public static class DependencyInjection
         })
         .AddEntityFrameworkStores<AppDBcontext>()
         .AddDefaultTokenProviders();
+        services.AddScoped<IOtpService, OtpService>();
+        services.AddMemoryCache();
+        services.AddIdentity<ApplicationUser, IdentityRole<Guid>>()
+            .AddEntityFrameworkStores<AppDBcontext>()
+            .AddDefaultTokenProviders();
 
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
