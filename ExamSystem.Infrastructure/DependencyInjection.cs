@@ -57,6 +57,10 @@ public static class DependencyInjection
         //  Repositories
         services.AddScoped<IExamRepository, ExamRepo>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IJwtTokenService , JwtTokenService>();
+        services.AddScoped<IIdentityService , IdentityService>();
+        services.AddScoped<IPasswordResetService, PasswordResetService>();
 
         return services;
     }
