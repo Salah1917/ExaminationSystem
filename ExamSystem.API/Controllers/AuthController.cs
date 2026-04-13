@@ -1,7 +1,9 @@
 using ExamSystem.API.ViewModels;
+using ExamSystem.Application.IdentityFeatures.ForgotPassword.Commands;
 using ExamSystem.Application.IdentityFeatures.Login.Commands;
 using ExamSystem.Application.IdentityFeatures.Register.Commands;
 using ExamSystem.Application.IdentityFeatures.ResendOtp.Commands;
+using ExamSystem.Application.IdentityFeatures.ResetPassword.Commands;
 using ExamSystem.Application.IdentityFeatures.VerifyOtp.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -75,7 +77,7 @@ namespace ExamSystem.API.Controllers
             var refreshToken = response.Data!.RefreshToken;
             var refreshTokenExpiresAtUtc = response.Data.RefreshTokenExpiresAtUtc;
 
-            Response.Cookies.Append("refreshToken" , refreshToken, new CookieOptions
+            Response.Cookies.Append("refreshToken", refreshToken, new CookieOptions
             {
                 HttpOnly = true,
                 Secure = true,
@@ -87,6 +89,28 @@ namespace ExamSystem.API.Controllers
             response.Data.RefreshToken = string.Empty;
 
             return Ok(response);
+        }
+
+        //takes email and gives a token to validate the reseting
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordVM request)
+        {
+            var command = new ForgotPasswordCommand(request.Email);
+            var result = await _mediator.Send(command);
+            return Ok(result);
+        }
+
+        //takes the token and new password to reset
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordVM request)
+        {
+            var command = new ResetPasswordCommand(request.Email, request.Token, request.NewPassword, request.ConfirmPassword);
+            var result = await _mediator.Send(command);
+
+            if (!result.Success)
+                return BadRequest(result);
+
+            return Ok(result);
         }
     }
 }
