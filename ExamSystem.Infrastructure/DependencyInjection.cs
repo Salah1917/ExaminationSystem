@@ -1,48 +1,61 @@
-using ExamSystem.Application.Interfaces;
+﻿using ExamSystem.Application.Interfaces;
 using ExamSystem.Application.Interfaces.Auth;
 using ExamSystem.Application.Interfaces.Exams;
-using ExamSystem.Application.Interfaces.Validation;
 using ExamSystem.Infrastructure.Identity;
 using ExamSystem.Infrastructure.Persistence.Context;
+using ExamSystem.Infrastructure.Persistence.UnitOfWork;
 using ExamSystem.Infrastructure.Repositories;
 using ExamSystem.Infrastructure.Services.Auth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System.Threading.Tasks;
 
 namespace ExamSystem.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static async Task<IServiceCollection> AddInfrastructure(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services,IConfiguration configuration)
     {
-        //connectionString
-        services.AddDbContext<AppDBcontext>(o => o.UseSqlServer(connectionString));
+        //  DbContext
+        services.AddDbContext<AppDBcontext>(options =>
+            options.UseSqlServer(
+                configuration.GetConnectionString("DefaultConnection")));
 
-        //Generic Repository
+        //  Unit of Work
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        //  Generic Repository
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
 
-        //Other Repositories
-        services.AddScoped<IExamRepository, ExamRepo>();
-        services.AddScoped<IIdentityService, IdentityService>();
+        //  Identity
         services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
         {
             options.User.RequireUniqueEmail = true;
+
             options.Lockout.AllowedForNewUsers = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+
             options.Password.RequireDigit = true;
             options.Password.RequireLowercase = true;
-            options.Password.RequireNonAlphanumeric = false;
-            options.Password.RequireUppercase = false;
-            options.Password.RequiredLength = 6;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireNonAlphanumeric = true;
+            options.Password.RequiredLength = 8;
         })
         .AddEntityFrameworkStores<AppDBcontext>()
         .AddDefaultTokenProviders();
+
+        //  Services
+        services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IOtpService, OtpService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddMemoryCache();
 
+
+        //  Repositories
+        services.AddScoped<IExamRepository, ExamRepo>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IJwtTokenService , JwtTokenService>();
@@ -51,5 +64,4 @@ public static class DependencyInjection
 
         return services;
     }
-
 }
