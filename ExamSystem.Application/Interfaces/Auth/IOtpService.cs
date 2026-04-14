@@ -1,7 +1,9 @@
+using ExamSystem.Application.DTOs.Auth;
+
 namespace ExamSystem.Application.Interfaces.Auth;
 
 public interface IOtpService
 {
-    Task<(bool Success, string Message)> VerifyOtpAsync(string email, string code);
-    Task<(bool Success, string Message, string? GeneratedOtp)> GenerateAndSendOtpAsync(string email, string? ipAddress);
+    Task<VerifyOtpOutputDto> VerifyOtpAsync(VerifyOtpInputDto verifyOtpInput);
+    Task<GenerateOtpOutputDto> GenerateAndSendOtpAsync(GenerateOtpInputDto generateOtpInput);
 }

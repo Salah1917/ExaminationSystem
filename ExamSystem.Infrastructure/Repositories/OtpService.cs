@@ -1,3 +1,4 @@
+using ExamSystem.Application.DTOs.Auth;
 using ExamSystem.Application.Interfaces.Auth;
 using ExamSystem.Domain.Entities.Users;
 using ExamSystem.Domain.Enums;
@@ -23,32 +24,32 @@ public class OtpService : IOtpService
         _memoryCache = memoryCache;
     }
 
-    public async Task<(bool Success, string Message)> VerifyOtpAsync(string email, string code)
+    public async Task<VerifyOtpOutputDto> VerifyOtpAsync(VerifyOtpInputDto verifyOtpInput)
     {
-        var user = await _userManager.FindByEmailAsync(email);
+        var user = await _userManager.FindByEmailAsync(verifyOtpInput.Email);
         if (user == null)
-            return (false, "User not found.");
+            return new VerifyOtpOutputDto {Success = false,Message= "User not found." }; //(false, "User not found.");
 
         var otpRecord = await _dbContext.OtpCodes
-            .Where(o => o.Email == email && !o.IsUsed && !o.IsDeleted)
+            .Where(o => o.Email == verifyOtpInput.Email && !o.IsUsed && !o.IsDeleted)
             .OrderByDescending(o => o.CreatedAt)
             .FirstOrDefaultAsync();
 
         if (otpRecord == null)
-            return (false, "OTP does not exist or has already been used.");
+            return new VerifyOtpOutputDto { Success = false, Message = "OTP does not exist or has already been used." };// (false, "OTP does not exist or has already been used.");
 
         if (otpRecord.AttemptCount >= 5)
-            return (false, "Maximum OTP verification attempts reached. Please request a new OTP.");
+            return new VerifyOtpOutputDto { Success = false, Message = "Maximum OTP verification attempts reached. Please request a new OTP." }; //(false, "Maximum OTP verification attempts reached. Please request a new OTP.");
 
         if (otpRecord.ExpiresAt < DateTime.UtcNow)
         {
             otpRecord.IsUsed = true; // Mark expired
             _dbContext.OtpCodes.Update(otpRecord);
             await _dbContext.SaveChangesAsync();
-            return (false, "OTP has expired.");
+            return new VerifyOtpOutputDto { Success = false, Message = "OTP has expired." };// (false, "OTP has expired.");
         }
 
-        if (otpRecord.CodeHash != code) // Ideally verify hash if hashed, but text says plain code
+        if (otpRecord.CodeHash != verifyOtpInput.Code) // Ideally verify hash if hashed, but text says plain code
         {
             otpRecord.AttemptCount++;
             int attemptsLeft = 5 - otpRecord.AttemptCount;
@@ -56,9 +57,9 @@ public class OtpService : IOtpService
             await _dbContext.SaveChangesAsync();
 
             if (otpRecord.AttemptCount >= 5)
-                return (false, "Maximum OTP verification attempts reached. OTP locked.");
+                return new VerifyOtpOutputDto { Success = false, Message = "Maximum OTP verification attempts reached. OTP locked." };// (false, "Maximum OTP verification attempts reached. OTP locked.");
 
-            return (false, $"Incorrect OTP. You have {attemptsLeft} attempts left before lock.");
+            return new VerifyOtpOutputDto { Success = false, Message = $"Incorrect OTP. You have {attemptsLeft} attempts left before lock." };// (false, $"Incorrect OTP. You have {attemptsLeft} attempts left before lock.");
         }
 
         // Correct OTP
@@ -71,39 +72,39 @@ public class OtpService : IOtpService
 
         await _dbContext.SaveChangesAsync();
 
-        return (true, "OTP verified successfully. User is now active.");
+        return new VerifyOtpOutputDto { Success = true,Message= "OTP verified successfully. User is now active." };// (true, "OTP verified successfully. User is now active.");
     }
 
-    public async Task<(bool Success, string Message, string? GeneratedOtp)> GenerateAndSendOtpAsync(string email, string? ipAddress)
+    public async Task<GenerateOtpOutputDto> GenerateAndSendOtpAsync(GenerateOtpInputDto generateOtpInput)
     {
-        var user = await _userManager.FindByEmailAsync(email);
+        var user = await _userManager.FindByEmailAsync(generateOtpInput.Email);
         if (user == null)
-            return (false, "User not found.", null);
+            return new GenerateOtpOutputDto { Success = false, Message = "User not found.", GeneratedOtp = null };  // (false, "User not found.", null);
 
         // 1. IP Rate Limiting (3 per hour)
-        string ipKey = $"OTP_IP_{ipAddress}";
-        if (!string.IsNullOrEmpty(ipAddress))
+        string ipKey = $"OTP_IP_{generateOtpInput.IpAddress}";
+        if (!string.IsNullOrEmpty(generateOtpInput.IpAddress))
         {
-            var ipCount = _memoryCache.GetOrCreate(ipKey, entry =>
+            var ipCount = await _memoryCache.GetOrCreateAsync(ipKey, async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
                 return 0;
             });
 
             if (ipCount >= 3)
-                return (false, "Rate limit exceeded for this IP. Try again later.", null);
-        }
+                return new GenerateOtpOutputDto { Success = false, Message = "Rate limit exceeded for this IP. Try again later.", GeneratedOtp = null };  //(false, "Rate limit exceeded for this IP. Try again later.", null);
+        }//set otp and get otp
 
         // 2. Email Rate Limiting (3 per hour) via DB
         var timeThreshold = DateTime.UtcNow.AddHours(-1);
         var emailOtpCount = await _dbContext.OtpCodes
-            .CountAsync(o => o.Email == email && o.CreatedAt >= timeThreshold);
+            .CountAsync(o => o.Email == generateOtpInput.Email && o.CreatedAt >= timeThreshold);
 
         if (emailOtpCount >= 3)
-            return (false, "Rate limit exceeded for this Email. Max 3 OTPs per hour.", null);
+            return new GenerateOtpOutputDto { Success = false, Message = "Rate limit exceeded for this Email. Max 3 OTPs per hour.", GeneratedOtp = null }; //(false, "Rate limit exceeded for this Email. Max 3 OTPs per hour.", null);
 
         // Update Cache Count if IP exists
-        if (!string.IsNullOrEmpty(ipAddress))
+        if (!string.IsNullOrEmpty(generateOtpInput.IpAddress))
         {
             var currentCount = _memoryCache.Get<int>(ipKey);
             _memoryCache.Set(ipKey, currentCount + 1, TimeSpan.FromHours(1));
@@ -116,7 +117,7 @@ public class OtpService : IOtpService
 
         var newOtp = new OtpCode
         {
-            Email = email,
+            Email = generateOtpInput.Email,
             CodeHash = randomCode, // CodeHash refers to plain code based on context unless instructed to hash
             ExpiresAt = DateTime.UtcNow.AddMinutes(10), // Expires in 10m
             AttemptCount = 0,
@@ -130,6 +131,6 @@ public class OtpService : IOtpService
         _dbContext.OtpCodes.Add(newOtp);
         await _dbContext.SaveChangesAsync();
 
-        return (true, "OTP generated successfully.", randomCode);
+        return new GenerateOtpOutputDto { Success = true, Message = "OTP generated successfully.", GeneratedOtp = randomCode }; //(true, "OTP generated successfully.", randomCode);
     }
 }

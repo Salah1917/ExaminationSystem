@@ -15,7 +15,7 @@ public class VerifyOtpCommandHandler : IRequestHandler<VerifyOtpCommand, ApiResp
 
     public async Task<ApiResponse<string>> Handle(VerifyOtpCommand request, CancellationToken cancellationToken)
     {
-        var result = await _otpService.VerifyOtpAsync(request.Email, request.Code);
+        var result = await _otpService.VerifyOtpAsync(request.OtpInputDto);
 
         if (!result.Success)
             return ResponseFactory.Failure<string>("400", result.Message, null);
