@@ -135,6 +135,9 @@ namespace ExamSystem.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ApplicationUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -164,6 +167,8 @@ namespace ExamSystem.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ApplicationUserId");
 
                     b.HasIndex("Title")
                         .HasFilter("[IsDeleted] = 0");
@@ -440,6 +445,9 @@ namespace ExamSystem.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<Guid?>("ApplicationUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -469,6 +477,8 @@ namespace ExamSystem.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("ExpiresAt");
 
                     b.HasIndex("UserId");
@@ -485,6 +495,9 @@ namespace ExamSystem.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid?>("ApplicationUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -507,7 +520,13 @@ namespace ExamSystem.Infrastructure.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
-                    b.Property<string>("TokenHash")
+                    b.Property<string>("ReplacedByToken")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Token")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -515,14 +534,19 @@ namespace ExamSystem.Infrastructure.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ApplicationUserId");
+
                     b.HasIndex("ExpiresAt");
 
-                    b.HasIndex("TokenHash")
+                    b.HasIndex("Token")
                         .IsUnique();
 
                     b.HasIndex("UserId")
@@ -794,6 +818,13 @@ namespace ExamSystem.Infrastructure.Migrations
                     b.Navigation("Quiz");
                 });
 
+            modelBuilder.Entity("ExamSystem.Domain.Entities.Diplomas.Diploma", b =>
+                {
+                    b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany("Diplomas")
+                        .HasForeignKey("ApplicationUserId");
+                });
+
             modelBuilder.Entity("ExamSystem.Domain.Entities.Diplomas.Enrollment", b =>
                 {
                     b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
@@ -840,6 +871,20 @@ namespace ExamSystem.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Diploma");
+                });
+
+            modelBuilder.Entity("ExamSystem.Domain.Entities.Users.PasswordResetToken", b =>
+                {
+                    b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany("PasswordResetTokens")
+                        .HasForeignKey("ApplicationUserId");
+                });
+
+            modelBuilder.Entity("ExamSystem.Domain.Entities.Users.RefreshToken", b =>
+                {
+                    b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany("RefreshTokens")
+                        .HasForeignKey("ApplicationUserId");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -926,9 +971,15 @@ namespace ExamSystem.Infrastructure.Migrations
 
             modelBuilder.Entity("ExamSystem.Infrastructure.Identity.ApplicationUser", b =>
                 {
+                    b.Navigation("Diplomas");
+
                     b.Navigation("Enrollments");
 
+                    b.Navigation("PasswordResetTokens");
+
                     b.Navigation("QuizAttempts");
+
+                    b.Navigation("RefreshTokens");
                 });
 #pragma warning restore 612, 618
         }

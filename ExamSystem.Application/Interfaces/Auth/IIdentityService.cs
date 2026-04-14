@@ -1,4 +1,6 @@
-﻿namespace ExamSystem.Application.Interfaces.Auth;
+﻿using ExamSystem.Application.DTOs.Auth;
+
+namespace ExamSystem.Application.Interfaces.Auth;
 
 public interface IIdentityService
 {
@@ -8,4 +10,13 @@ public interface IIdentityService
         string email,
         string password,
         string fullName);
+
+    Task<UserAuthDto?> FindByEmailAsync(string email);
+    Task<bool> CheckPasswordAsync(string email , string password);
+    Task<bool> IsLockedOutAsync(Guid userId);
+    Task<int> IncrementFailedCountAsync(Guid userId);
+    Task ResetAccessFailedCountAsync(Guid userId);
+    Task LockUserFor15MinutesAsync(Guid userId);
+    Task<IList<string>> GetRolesAsync(Guid userId);
+    Task UpdateUserAsync(Guid userId);
 }
