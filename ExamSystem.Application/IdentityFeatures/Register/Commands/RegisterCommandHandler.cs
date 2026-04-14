@@ -1,5 +1,6 @@
 ﻿using ExamSystem.Application.Common.Responses;
 using ExamSystem.Application.Interfaces;
+using ExamSystem.Application.DTOs.Auth;
 using ExamSystem.Application.Interfaces.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Http;
@@ -29,11 +30,12 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
        
             var result = await _identityService.CreateUserAsync(request.Email, request.Password, request.FullName);
 
-            if (!result.Success)
-                return ResponseFactory.Failure<string>("422", string.Join(", ", result.Errors));
-            var ipAddress = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString();
-            await _OtpService.GenerateAndSendOtpAsync(request.Email, ipAddress);
-            return ResponseFactory.Success("201", "User created");
+        if (!result.Success)
+            return ResponseFactory.Failure<string>("422", string.Join(", ", result.Errors));
+        var ipAddress = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString();
+        await _OtpService.GenerateAndSendOtpAsync(new GenerateOtpInputDto { Email = request.Email,IpAddress=ipAddress});
+
+        return ResponseFactory.Success("201", "User created");
     }
 }
 

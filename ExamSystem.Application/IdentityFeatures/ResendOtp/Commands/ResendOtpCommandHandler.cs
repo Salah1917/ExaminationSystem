@@ -15,7 +15,7 @@ public class ResendOtpCommandHandler : IRequestHandler<ResendOtpCommand, ApiResp
 
     public async Task<ApiResponse<string>> Handle(ResendOtpCommand request, CancellationToken cancellationToken)
     {
-        var result = await _otpService.GenerateAndSendOtpAsync(request.Email, request.IpAddress);
+        var result = await _otpService.GenerateAndSendOtpAsync(request.OtpInputDto);
 
         if (!result.Success)
             return ResponseFactory.Failure<string>("400", result.Message, null);

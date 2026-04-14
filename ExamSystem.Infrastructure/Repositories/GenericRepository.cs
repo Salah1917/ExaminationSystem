@@ -17,9 +17,22 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         await _context.Set<T>().AddAsync(entity);
     }
 
-    public Task DeleteAsync(int id)
+    public async Task DeleteAsync(int id)
     {
-        throw new NotImplementedException();
+        var entity = await _context.Set<T>().FindAsync(id);
+        if (entity == null)
+            return;
+        var prop = entity.GetType().GetProperty("IsDeleted");
+        if (prop != null)
+        {
+            prop.SetValue(entity, true);
+            _context.Set<T>().Update(entity);
+        }
+        else
+        {
+            _context.Set<T>().Remove(entity);
+        }
+        await _context.SaveChangesAsync();
     }
 
     public async Task<List<T>> GetAllAsync()
@@ -35,8 +48,9 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         throw new NotImplementedException();
     }
 
-    public Task UpdateAsync(T entity)
+    public async Task UpdateAsync(T entity)
     {
-        throw new NotImplementedException();
+        _context.Set<T>().Update(entity);
+        await _context.SaveChangesAsync();
     }
 }

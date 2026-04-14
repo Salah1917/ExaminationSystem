@@ -1,5 +1,6 @@
 using ExamSystem.API.ViewModels;
 using ExamSystem.Application.IdentityFeatures.ForgotPassword.Commands;
+using ExamSystem.Application.DTOs.Auth;
 using ExamSystem.Application.IdentityFeatures.Login.Commands;
 using ExamSystem.Application.IdentityFeatures.Register.Commands;
 using ExamSystem.Application.IdentityFeatures.ResendOtp.Commands;
@@ -32,7 +33,7 @@ namespace ExamSystem.API.Controllers
         [HttpPost("verify-otp")]
         public async Task<IActionResult> VerifyOtp(VerifyOtpVM request)
         {
-            var command = new VerifyOtpCommand(request.Email, request.Code);
+            var command = new VerifyOtpCommand(new VerifyOtpInputDto { Email=request.Email,Code=request.Code});
             var result = await _mediator.Send(command);
 
             if (!result.Success)
@@ -45,7 +46,7 @@ namespace ExamSystem.API.Controllers
         public async Task<IActionResult> ResendOtp(ResendOtpVM request)
         {
             var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-            var command = new ResendOtpCommand(request.Email, ipAddress);
+            var command = new ResendOtpCommand(new GenerateOtpInputDto { Email=request.Email,IpAddress=ipAddress});
             var result = await _mediator.Send(command);
             if (!result.Success)
                 return BadRequest(result);
