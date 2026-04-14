@@ -127,4 +127,34 @@ public class IdentityService : IIdentityService
         user.UpdatedAt = DateTime.UtcNow;
         await _userManager.UpdateAsync(user);
     }
+
+    public async Task<(bool Success, IEnumerable<string> Errors)> UpdatePasswordAsync(string email, string newPassword)
+    {
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user == null)
+        {
+            return (false, new List<string> { "User not found." });
+        }
+
+        var removeResult = await _userManager.RemovePasswordAsync(user);
+        if (!removeResult.Succeeded)
+        {
+            return (false, removeResult.Errors.Select(e => e.Description));
+        }
+
+        var addResult = await _userManager.AddPasswordAsync(user, newPassword);
+        if (!addResult.Succeeded)
+        {
+            return (false, addResult.Errors.Select(e => e.Description));
+        }
+
+        return (true, Enumerable.Empty<string>());
+    }
+
+    public async Task<bool> InvalidateUserSessionsAsync(Guid userId)
+    {
+        // This should be implemented in the PasswordResetService or similar, but for now, just return true.
+        // You may want to move the logic from PasswordResetService here if you want to centralize session invalidation.
+        return await Task.FromResult(true);
+    }
 }

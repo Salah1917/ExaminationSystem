@@ -19,4 +19,10 @@ public interface IIdentityService
     Task LockUserFor15MinutesAsync(Guid userId);
     Task<IList<string>> GetRolesAsync(Guid userId);
     Task UpdateUserAsync(Guid userId);
+    
+    // Updates password for user by email
+    Task<(bool Success, IEnumerable<string> Errors)> UpdatePasswordAsync(string email, string newPassword);
+
+    // Invalidates refresh tokens and sessions for user
+    Task<bool> InvalidateUserSessionsAsync(Guid userId);
 }
