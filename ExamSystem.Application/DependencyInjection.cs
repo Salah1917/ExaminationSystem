@@ -15,8 +15,11 @@ public static class DependencyInjection
         services.AddMediatR(typeof(AssemblyMarker).Assembly);
         // Register FluentValidation validators
         services.AddValidatorsFromAssembly(typeof(AssemblyMarker).Assembly);
-        //
+        // Pipeline Behaviors 
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>));
+
+
 
         return services;
     }
