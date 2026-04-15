@@ -28,7 +28,7 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Diplomas
                 .HasMaxLength(1000);
 
             builder.Property(x => x.DiplomaStatus)
-                .HasConversion<string>()
+                .HasConversion<int>()
                 .HasMaxLength(20)
                 .IsRequired();
 
