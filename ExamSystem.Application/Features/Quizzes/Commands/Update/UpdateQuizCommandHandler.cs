@@ -13,10 +13,10 @@ namespace ExamSystem.Application.Features.Quizzes.Commands.Update
 {
     public class UpdateQuizCommandHandler : IRequestHandler<UpdateQuizCommand, ApiResponse<bool>>
     {
-        private readonly IGenericRepository<Quiz> _quizRepo;
+        private readonly IGenericRepository<Quiz , Guid> _quizRepo;
         private readonly IUnitOfWork _unitOfWork;
 
-        public UpdateQuizCommandHandler(IGenericRepository<Quiz> quizRepo, IUnitOfWork unitOfWork)
+        public UpdateQuizCommandHandler(IGenericRepository<Quiz, Guid> quizRepo, IUnitOfWork unitOfWork)
         {
             _quizRepo = quizRepo;
             _unitOfWork = unitOfWork;

@@ -1,11 +1,7 @@
-﻿using Azure;
-using ExamSystem.API.ViewModels.Diplomas;
-using ExamSystem.Application.Common.Responses;
+﻿using ExamSystem.API.ViewModels.Diplomas;
 using ExamSystem.Application.Features.Diplomas.Commands;
 using ExamSystem.Application.Features.Diplomas.Query;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExamSystem.API.Controllers
