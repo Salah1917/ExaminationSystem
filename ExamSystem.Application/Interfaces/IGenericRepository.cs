@@ -1,11 +1,11 @@
 ﻿namespace ExamSystem.Application.Interfaces;
 
-public interface IGenericRepository<T>
+public interface IGenericRepository<T , TData> where T : class
 {
-    Task<T> GetByIdAsync(int id);
+    Task<T?> GetByIdAsync(TData id);
     Task<List<T>> GetAllAsync();
     IQueryable<T> GetQueryable();
     Task AddAsync(T entity);
     Task UpdateAsync(T entity);
-    Task DeleteAsync(int id);
+    Task DeleteAsync(TData id);
 }

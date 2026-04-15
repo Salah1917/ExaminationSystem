@@ -4,7 +4,7 @@ using ExamSystem.Infrastructure.Persistence.Context;
 
 namespace ExamSystem.Infrastructure.Repositories;
 
-public class ExamRepo : GenericRepository<Exam>, IExamRepository
+public class ExamRepo : GenericRepository<Exam , Guid>, IExamRepository
 {
     public ExamRepo(AppDBcontext context) : base(context)
     {

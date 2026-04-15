@@ -11,7 +11,7 @@ public record CreateExamCommand(string Title) : IRequest<ApiResponse<Guid>>;
 public class CreateExamCommandHandler : IRequestHandler<CreateExamCommand, ApiResponse<Guid>>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IGenericRepository<Exam> _examRepo;
+    private readonly IGenericRepository<Exam , Guid> _examRepo;
     public CreateExamCommandHandler(IExamRepository examRepo , IUnitOfWork unitOfWork)
     {
         _examRepo = examRepo;
