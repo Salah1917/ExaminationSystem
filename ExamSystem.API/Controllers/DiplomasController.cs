@@ -1,13 +1,18 @@
-﻿using ExamSystem.API.ViewModels.Diplomas;
+﻿using Azure;
+using ExamSystem.API.ViewModels.Diplomas;
+using ExamSystem.Application.Common.Responses;
 using ExamSystem.Application.Features.Diplomas.Commands;
+using ExamSystem.Application.Features.Diplomas.Query;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExamSystem.API.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/admin/diplomas")]
     [ApiController]
+    //[Authorize(Roles = "Admin")]
     public class DiplomasController : ControllerBase
     {
         private readonly IMediator _mediator;
@@ -17,11 +22,73 @@ namespace ExamSystem.API.Controllers
             _mediator = mediator;
         }
 
+        [HttpGet]
+        public async Task<IActionResult> GetAllDiplomas()
+        {
+            var response = await _mediator.Send(new GetAllDiplomasQuery());
+            return response.Code switch
+            {
+                "DIPLOMAS_FOUND" => Ok(response),
+                _ => BadRequest(response)
+            };
+        }
+
+
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetDiplomaById(Guid id)
+        {
+            var response = await _mediator.Send(new GetDiplomaByIdQuery(id));
+            return response.Code switch
+            {
+                "DIPLOMA_FOUND" => Ok(response),
+                "DIPLOMA_NOT_FOUND" => NotFound(response),
+                _ => BadRequest(response)
+            };
+        }
+
+
         [HttpPost("create")]
+        
         public async Task<IActionResult> CreateDiploma(CreateDiplomaViewModel request)
         {
-            var result = await _mediator.Send(new CreateDiplomaCommand(request.Title, request.Description));
-            return Ok(result);
+            var response = await _mediator.Send(new CreateDiplomaCommand(request.Title, request.Description));
+            return response.Code switch
+            {
+                "DIPLOMA_CREATED" => StatusCode(StatusCodes.Status201Created, response),
+                "INVALID_TITLE" => UnprocessableEntity(response),
+                "DIPLOMA_TITLE_EXISTS" => Conflict(response),
+                _ => BadRequest(response)
+            };
+        }
+
+        [HttpPut("{id:guid}")]
+        public async Task<IActionResult> Update(Guid id, [FromBody] UpdateDiplomaRequestDto request, CancellationToken cancellationToken)
+        {
+            var command = new UpdateDiplomaCommand(id , request.Title, request.Description);
+
+            var response = await _mediator.Send(command, cancellationToken);
+
+            return response.Code switch
+            {
+                "DIPLOMA_UPDATED" => Ok(response),
+                "DIPLOMA_NOT_FOUND" => NotFound(response),
+                "INVALID_TITLE" => UnprocessableEntity(response),
+                "DIPLOMA_TITLE_EXISTS" => Conflict(response),
+                _ => BadRequest(response)
+            };
+        }
+
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> DeleteDiploma(Guid id)
+        {
+            var response = await _mediator.Send(new DeleteDiplomaCommand(id));
+            return response.Code switch
+            {
+                "DIPLOMA_DELETED" => Ok(response),
+                "DIPLOMA_NOT_FOUND" => NotFound(response),
+                "DIPLOMA_HAS_ENROLLMENTS" => Conflict(response),
+                _ => BadRequest(response)
+            };
         }
     }
 }

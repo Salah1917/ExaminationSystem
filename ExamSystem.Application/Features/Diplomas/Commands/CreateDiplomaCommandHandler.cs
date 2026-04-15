@@ -69,7 +69,7 @@ namespace ExamSystem.Application.Features.Diplomas.Commands
                 UpdatedAt = diploma.UpdatedAt
             };
 
-            return ResponseFactory.Success(diplomaDto, "Diploma created successfully.");
+            return ResponseFactory.Success(diplomaDto, "DIPLOMA_CREATED" , "Diploma created successfully.");
         }
     }
 }

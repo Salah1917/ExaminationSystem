@@ -9,7 +9,7 @@ namespace ExamSystem.Application.Interfaces.Diplomas
         Task<List<Diploma>> GetAllActiveAsync(CancellationToken cancellationToken = default);
         Task<bool> ExistsByTitleAsync(string title, CancellationToken cancellationToken = default);
         Task<bool> HasEnrollmentsAsync(Guid diplomaId, CancellationToken cancellationToken = default);
-        
+        Task<bool> ExistsAnotherByTitleAsync(string title, Guid id, CancellationToken cancellationToken = default);
 
     }
 }

@@ -19,7 +19,7 @@ namespace ExamSystem.Infrastructure.Repositories
 
         public Task<Diploma?> GetActiveByIdAsync(Guid id , CancellationToken cancellationToken = default)
         {
-            return _context.Diplomas.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id && !d.IsDeleted, cancellationToken);
+            return _context.Diplomas.FirstOrDefaultAsync(d => d.Id == id && !d.IsDeleted, cancellationToken);
         }
 
         public async Task<List<Diploma>> GetAllActiveAsync(CancellationToken cancellationToken = default)
@@ -35,6 +35,12 @@ namespace ExamSystem.Infrastructure.Repositories
         {
             return await _context.Diplomas
                 .AnyAsync(d => !d.IsDeleted && d.Title.ToLower() == title.ToLower(), cancellationToken);
+        }
+
+        public async Task<bool> ExistsAnotherByTitleAsync(string title, Guid excludedId, CancellationToken cancellationToken = default)
+        {
+            return await _context.Diplomas
+                .AnyAsync(d => d.Id != excludedId && !d.IsDeleted && d.Title.ToLower() == title.ToLower(), cancellationToken);
         }
 
         public async Task<bool> HasEnrollmentsAsync(Guid diplomaId , CancellationToken cancellationToken = default)
