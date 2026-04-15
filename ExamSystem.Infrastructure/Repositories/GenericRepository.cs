@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ExamSystem.Infrastructure.Repositories;
 
-public class GenericRepository<T> : IGenericRepository<T> where T : class
+public class GenericRepository<T , TData> : IGenericRepository<T, TData> where T : class
 {
     protected readonly AppDBcontext _context;
     public GenericRepository(AppDBcontext context)
@@ -17,7 +17,7 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         await _context.Set<T>().AddAsync(entity);
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(TData id)
     {
         var entity = await _context.Set<T>().FindAsync(id);
         if (entity == null)
@@ -32,25 +32,25 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         {
             _context.Set<T>().Remove(entity);
         }
-        await _context.SaveChangesAsync();
     }
 
     public async Task<List<T>> GetAllAsync()
     {
        return await _context.Set<T>().AsNoTracking().ToListAsync();
     }
+
     public IQueryable<T> GetQueryable()
     {
         return _context.Set<T>().AsNoTracking().AsQueryable();
     }
-    public Task<T> GetByIdAsync(int id)
+
+    public async Task<T?> GetByIdAsync(TData id)
     {
-        throw new NotImplementedException();
+        return await _context.Set<T>().FindAsync(id);
     }
 
     public async Task UpdateAsync(T entity)
     {
         _context.Set<T>().Update(entity);
-        await _context.SaveChangesAsync();
     }
 }
