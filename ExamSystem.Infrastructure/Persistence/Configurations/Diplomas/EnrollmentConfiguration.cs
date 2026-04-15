@@ -19,6 +19,11 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Diplomas
             builder.Property(x => x.EnrolledAt)
                 .IsRequired();
 
+            builder.Property(x => x.Progress)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(0m)
+                .IsRequired();
+
             builder.Property(x => x.CreatedAt)
                 .IsRequired();
 

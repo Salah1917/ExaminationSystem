@@ -12,6 +12,7 @@ namespace ExamSystem.Domain.Entities.Diplomas
         public int Id { get; set; }
         public Guid StudentId { get; set; }
         public Guid DiplomaId { get; set; }
+        public decimal Progress { get; set; } = 0m;
         public DateTime EnrolledAt { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
