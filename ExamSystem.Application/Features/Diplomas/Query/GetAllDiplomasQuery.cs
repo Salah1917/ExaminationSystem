@@ -1,12 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using ExamSystem.Application.Common.Responses;
+using ExamSystem.Application.DTOs.Diplomas;
+using MediatR;
+
 
 namespace ExamSystem.Application.Features.Diplomas.Query
 {
-    internal class GetAllDiplomasQuery
-    {
-    }
+    public record GetAllDiplomasQuery() : IRequest<ApiResponse<List<DiplomaDto>>>;
+
 }
