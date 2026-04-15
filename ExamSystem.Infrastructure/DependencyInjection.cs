@@ -1,11 +1,14 @@
 ﻿using ExamSystem.Application.Interfaces;
 using ExamSystem.Application.Interfaces.Auth;
+using ExamSystem.Application.Interfaces.Caching;
+using ExamSystem.Application.Interfaces.Diplomas;
 using ExamSystem.Application.Interfaces.Exams;
 using ExamSystem.Infrastructure.Identity;
 using ExamSystem.Infrastructure.Persistence.Context;
 using ExamSystem.Infrastructure.Persistence.UnitOfWork;
 using ExamSystem.Infrastructure.Repositories;
 using ExamSystem.Infrastructure.Services.Auth;
+using ExamSystem.Infrastructure.Services.Caching;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -26,7 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         //  Generic Repository
-        services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+        services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
 
         //  Identity
         services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(options =>
@@ -56,11 +59,13 @@ public static class DependencyInjection
 
         //  Repositories
         services.AddScoped<IExamRepository, ExamRepo>();
+        services.AddScoped<IDiplomaRepository, DiplomaRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IJwtTokenService , JwtTokenService>();
         services.AddScoped<IIdentityService , IdentityService>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();
+        services.AddScoped<ICacheService, MemoryCacheService>();
 
         return services;
     }
