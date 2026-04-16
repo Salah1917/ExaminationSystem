@@ -15,11 +15,11 @@ namespace ExamSystem.Application.Features.Quizzes.Commands.Create
 {
     public class CreateQuizCommandHandler : IRequestHandler<CreateQuizCommand, ApiResponse<Guid>>
     {
-        private readonly IGenericRepository<Quiz> _quizRepo;
-        private readonly IGenericRepository<Diploma> _diplomaRepo;
+        private readonly IGenericRepository<Quiz , Guid> _quizRepo;
+        private readonly IGenericRepository<Diploma , Guid> _diplomaRepo;
         private readonly IUnitOfWork _unitOfWork;
 
-        public CreateQuizCommandHandler(IGenericRepository<Quiz> quizRepo, IGenericRepository<Diploma> diplomaRepo, IUnitOfWork unitOfWork)
+        public CreateQuizCommandHandler(IGenericRepository<Quiz, Guid> quizRepo, IGenericRepository<Diploma, Guid> diplomaRepo, IUnitOfWork unitOfWork)
         {
             _quizRepo = quizRepo;
             _diplomaRepo = diplomaRepo;

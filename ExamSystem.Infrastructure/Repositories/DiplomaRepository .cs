@@ -1,13 +1,7 @@
-﻿using ExamSystem.Application.Interfaces;
-using ExamSystem.Application.Interfaces.Diplomas;
+﻿using ExamSystem.Application.Interfaces.Diplomas;
 using ExamSystem.Domain.Entities.Diplomas;
 using ExamSystem.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace ExamSystem.Infrastructure.Repositories
 {

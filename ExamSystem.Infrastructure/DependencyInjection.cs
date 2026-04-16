@@ -50,22 +50,19 @@ public static class DependencyInjection
         .AddDefaultTokenProviders();
 
         //  Services
+        services.AddMemoryCache();
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
-        services.AddMemoryCache();
-
+        services.AddScoped<IPasswordResetService, PasswordResetService>();
+        services.AddScoped<ICacheService, MemoryCacheService>();
 
         //  Repositories
         services.AddScoped<IExamRepository, ExamRepo>();
         services.AddScoped<IDiplomaRepository, DiplomaRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
-        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
-        services.AddScoped<IJwtTokenService , JwtTokenService>();
-        services.AddScoped<IIdentityService , IdentityService>();
-        services.AddScoped<IPasswordResetService, PasswordResetService>();
-        services.AddScoped<ICacheService, MemoryCacheService>();
+        
 
         return services;
     }

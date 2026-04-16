@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ExamSystem.Infrastructure.Repositories;
 
-public class GenericRepository<T , TData> : IGenericRepository<T, TData> where T : class
+public class GenericRepository<T , TData> : IGenericRepository<T , TData> where T : class
 {
     protected readonly AppDBcontext _context;
     public GenericRepository(AppDBcontext context)
@@ -51,6 +51,6 @@ public class GenericRepository<T , TData> : IGenericRepository<T, TData> where T
 
     public async Task UpdateAsync(T entity)
     {
-        _context.Set<T>().Update(entity);
+         _context.Set<T>().Update(entity);
     }
 }
