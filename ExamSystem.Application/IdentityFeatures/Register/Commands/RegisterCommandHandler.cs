@@ -10,15 +10,9 @@ namespace ExamSystem.Application.IdentityFeatures.Register.Commands;
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiResponse<string>>
 {
     private readonly IIdentityService _identityService;
-    private readonly IOtpService _OtpService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IUnitOfWork _unitOfWork;
-    public RegisterCommandHandler(IIdentityService identityService, IOtpService otpService, IHttpContextAccessor httpContextAccessor, IUnitOfWork unitOfWork)
+    public RegisterCommandHandler(IIdentityService identityService, IUnitOfWork unitOfWork)
     {
         _identityService = identityService;
-        _OtpService = otpService;
-        _httpContextAccessor = httpContextAccessor;
-        _unitOfWork = unitOfWork;
     }
     public async Task<ApiResponse<string>> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
@@ -29,11 +23,10 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, ApiRespon
 
        
             var result = await _identityService.CreateUserAsync(request.Email, request.Password, request.FullName);
+        //role
 
         if (!result.Success)
             return ResponseFactory.Failure<string>("422", string.Join(", ", result.Errors));
-        var ipAddress = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString();
-        await _OtpService.GenerateAndSendOtpAsync(new GenerateOtpInputDto { Email = request.Email,IpAddress=ipAddress});
 
         return ResponseFactory.Success("201", "User created");
     }

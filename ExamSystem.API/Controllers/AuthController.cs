@@ -1,8 +1,9 @@
 using ExamSystem.API.ViewModels;
-using ExamSystem.Application.IdentityFeatures.ForgotPassword.Commands;
 using ExamSystem.Application.DTOs.Auth;
+using ExamSystem.Application.IdentityFeatures.ForgotPassword.Commands;
+using ExamSystem.Application.IdentityFeatures.GenrateOtp.Commands;
 using ExamSystem.Application.IdentityFeatures.Login.Commands;
-using ExamSystem.Application.IdentityFeatures.Register.Commands;
+using ExamSystem.Application.IdentityFeatures.Register.Orchestrators;
 using ExamSystem.Application.IdentityFeatures.ResendOtp.Commands;
 using ExamSystem.Application.IdentityFeatures.ResetPassword.Commands;
 using ExamSystem.Application.IdentityFeatures.VerifyOtp.Commands;
@@ -24,7 +25,8 @@ namespace ExamSystem.API.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register(RegisterVM request)
         {
-            var command = new RegisterCommand(request.Email, request.Password, request.FullName);
+            //var command = new RegisterCommand(request.Email, request.Password, request.FullName);
+            var command = new RegisterAndSendOtpOrchestrator(request.Email, request.Password, request.FullName);
             var result = await _mediator.Send(command);
             return Ok(result);
 
@@ -33,7 +35,7 @@ namespace ExamSystem.API.Controllers
         [HttpPost("verify-otp")]
         public async Task<IActionResult> VerifyOtp(VerifyOtpVM request)
         {
-            var command = new VerifyOtpCommand(new VerifyOtpInputDto { Email=request.Email,Code=request.Code});
+            var command = new VerifyOtpCommand(new VerifyOtpInputDto { Email = request.Email, Code = request.Code });
             var result = await _mediator.Send(command);
 
             if (!result.Success)
@@ -46,10 +48,16 @@ namespace ExamSystem.API.Controllers
         public async Task<IActionResult> ResendOtp(ResendOtpVM request)
         {
             var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-            var command = new ResendOtpCommand(new GenerateOtpInputDto { Email=request.Email,IpAddress=ipAddress});
+            var command = new ResendOtpCommand(new GenerateOtpInputDto { Email = request.Email, IpAddress = ipAddress });
             var result = await _mediator.Send(command);
-            if (!result.Success)
-                return BadRequest(result);
+
+            return Ok(result);
+        }
+        [HttpPost("Genrate-otp")]
+        public async Task<IActionResult> GenrateOtp(GenerateOtpDto request)
+        {
+            var command = new GeneratOtpCommand(request.Email);
+            var result = await _mediator.Send(command);
 
             return Ok(result);
         }

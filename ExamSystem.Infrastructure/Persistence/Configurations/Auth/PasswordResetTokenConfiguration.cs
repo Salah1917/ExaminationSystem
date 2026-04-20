@@ -1,4 +1,5 @@
 ﻿using ExamSystem.Domain.Entities.Users;
+using ExamSystem.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System;
@@ -13,6 +14,11 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Auth
     {
         public void Configure(EntityTypeBuilder<PasswordResetToken> builder)
         {
+            builder
+            .HasOne<ApplicationUser>()
+            .WithMany(u => u.PasswordResetTokens)
+            .HasForeignKey(t => t.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
             builder.HasKey(x => x.Id);
 
             builder.Property(x => x.TokenHash)

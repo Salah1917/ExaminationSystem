@@ -1,4 +1,5 @@
-﻿using ExamSystem.Domain.Entities.Users;
+﻿using ExamSystem.Domain.Entities.Students;
+using ExamSystem.Domain.Entities.Users;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +12,7 @@ namespace ExamSystem.Domain.Entities.Diplomas
     {
         public int Id { get; set; }
         public Guid StudentId { get; set; }
+        public Student Student { get; set; } = default!;
         public Guid DiplomaId { get; set; }
         public decimal Progress { get; set; } = 0m;
         public DateTime EnrolledAt { get; set; }
