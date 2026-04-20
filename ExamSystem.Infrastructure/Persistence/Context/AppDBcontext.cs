@@ -2,6 +2,7 @@
 using ExamSystem.Domain.Entities.Diplomas;
 using ExamSystem.Domain.Entities.Exams;
 using ExamSystem.Domain.Entities.Quizzes;
+using ExamSystem.Domain.Entities.Students;
 using ExamSystem.Domain.Entities.Users;
 using ExamSystem.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -25,6 +26,7 @@ public class AppDBcontext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Option> Options { get; set; }
     public DbSet<QuizAttempt> QuizAttempts { get; set; }
     public DbSet<AttemptAnswer> AttemptAnswers { get; set; }
+    public DbSet<Student> Students { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder builder)

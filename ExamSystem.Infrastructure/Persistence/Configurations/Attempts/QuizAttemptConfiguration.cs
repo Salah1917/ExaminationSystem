@@ -10,11 +10,15 @@ using System.Threading.Tasks;
 
 namespace ExamSystem.Infrastructure.Persistence.Configurations.Attempts
 {
-    public class QuizAttemptConfiguration : IEntityTypeConfiguration<QuizAttempt>
+    public class QuizAttemptConfiguration : IEntityTypeConfiguration<Domain.Entities.Attempts.QuizAttempt>
     {
-        public void Configure(EntityTypeBuilder<QuizAttempt> builder)
+        public void Configure(EntityTypeBuilder<Domain.Entities.Attempts.QuizAttempt> builder)
         {
-            
+            builder
+            .HasOne(x => x.Student)
+            .WithMany(s => s.QuizAttempts)
+            .HasForeignKey(x => x.StudentId)
+            .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasKey(x => x.Id);
 
@@ -64,11 +68,6 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Attempts
             builder.HasOne(x => x.Quiz)
                 .WithMany(x => x.QuizAttempts)
                 .HasForeignKey(x => x.QuizId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            builder.HasMany(x => x.AttemptAnswers)
-                .WithOne(x => x.Attempt)
-                .HasForeignKey(x => x.AttemptId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }
