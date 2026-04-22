@@ -14,6 +14,11 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Quizzes
     {
         public void Configure(EntityTypeBuilder<Quiz> builder)
         {
+            builder
+            .HasOne(q => q.Diploma)
+            .WithMany(d => d.Quizzes)
+            .HasForeignKey(q => q.DiplomaId)
+            .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasKey(x => x.Id);
 
@@ -62,20 +67,12 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Quizzes
             builder.HasIndex(x => new { x.DiplomaId, x.Status });
             builder.HasIndex(x => x.Status);
 
-            builder.HasOne(x => x.Diploma)
-                .WithMany(x => x.Quizzes)
-                .HasForeignKey(x => x.DiplomaId)
-                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasMany(x => x.Questions)
                 .WithOne(x => x.Quiz)
                 .HasForeignKey(x => x.QuizId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasMany(x => x.QuizAttempts)
-                .WithOne(x => x.Quiz)
-                .HasForeignKey(x => x.QuizId)
-                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

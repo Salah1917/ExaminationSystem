@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+using ExamSystem.Application.Common.Responses;
+using FluentValidation;
 using MediatR;
 
 namespace ExamSystem.Application.Common.Behaviors;
@@ -32,9 +33,26 @@ public class ValidationBehavior<TRequest, TResponse>
                 .ToList();
 
             if (failures.Any())
+            {
+                var errors = failures.Select(f => f.ErrorMessage).ToList();
+
+                // If TResponse is ApiResponse<T>, return a structured failure instead of throwing
+                var responseType = typeof(TResponse);
+                if (responseType.IsGenericType &&
+                    responseType.GetGenericTypeDefinition() == typeof(ApiResponse<>))
+                {
+                    var dataType = responseType.GetGenericArguments()[0];
+                    var failureMethod = typeof(ResponseFactory)
+                        .GetMethod(nameof(ResponseFactory.Failure))!
+                        .MakeGenericMethod(dataType);
+
+                    return (TResponse)failureMethod.Invoke(null, new object?[] { "422", "Validation failed.", errors })!;
+                }
+
                 throw new ValidationException(failures);
+            }
         }
 
         return await next();
     }
-}
+}

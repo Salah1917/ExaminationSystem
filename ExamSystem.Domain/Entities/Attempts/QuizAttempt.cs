@@ -1,4 +1,5 @@
 ﻿using ExamSystem.Domain.Entities.Quizzes;
+using ExamSystem.Domain.Entities.Students;
 using ExamSystem.Domain.Entities.Users;
 using ExamSystem.Domain.Enums;
 using System;
@@ -13,7 +14,10 @@ namespace ExamSystem.Domain.Entities.Attempts
     {
         public Guid Id { get; set; }
         public Guid StudentId { get; set; }
+        public Student Student { get; set; } = default!;
         public Guid QuizId { get; set; }
+        public Quiz Quiz { get; set; } = default!;
+
         public AttemptStatus Status { get; set; }
         public DateTime StartTime { get; set; }
         public DateTime Deadline { get; set; }
@@ -25,7 +29,6 @@ namespace ExamSystem.Domain.Entities.Attempts
         public bool IsDeleted { get; set; } = false;
 
 
-        public Quiz Quiz { get; set; } = default!;
         public ICollection<AttemptAnswer> AttemptAnswers { get; set; } = new List<AttemptAnswer>();
     }
 }

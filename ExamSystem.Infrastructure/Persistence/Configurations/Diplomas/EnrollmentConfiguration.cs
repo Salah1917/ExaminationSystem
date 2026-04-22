@@ -13,6 +13,11 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Diplomas
     {
         public void Configure(EntityTypeBuilder<Enrollment> builder)
         {
+            builder
+            .HasOne(e => e.Student)
+            .WithMany(s => s.Enrollments)
+            .HasForeignKey(e => e.StudentId)
+            .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasKey(x => x.Id);
 
