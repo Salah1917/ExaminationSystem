@@ -1,5 +1,7 @@
 using ExamSystem.API.ViewModels.Quizzes;
+using ExamSystem.Application.DTOs.Questions;
 using ExamSystem.Application.DTOs.Quizzes;
+using ExamSystem.Application.Features.Questions.Orchestrator;
 using ExamSystem.Application.Features.Quizzes.Commands.Create;
 using ExamSystem.Application.Features.Quizzes.Commands.Update;
 using MediatR;
@@ -69,6 +71,20 @@ public class AdminQuizzesController : ControllerBase
         {
             return UnprocessableEntity(result);
         }
+
+        return Ok(result);
+    }
+
+    [HttpPost("{quizId}/questions")]
+    public async Task<IActionResult> AddQuestion([FromRoute] Guid quizId, [FromBody] CreateQuestionDto request)
+    {
+        var command = new AddQuestionOrchestratorCommand
+        {
+            QuizId = quizId,
+            Dto = request
+        };
+        
+        var result = await _mediator.Send(command);
 
         return Ok(result);
     }
