@@ -26,6 +26,7 @@ public class AppDBcontext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Option> Options { get; set; }
     public DbSet<QuizAttempt> QuizAttempts { get; set; }
     public DbSet<AttemptAnswer> AttemptAnswers { get; set; }
+    public DbSet<AttemptResult> AttemptResults { get; set; }
     public DbSet<Student> Students { get; set; }
 
 

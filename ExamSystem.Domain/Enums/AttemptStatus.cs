@@ -4,6 +4,7 @@
     {
         InProgress ,
         Submitted ,
-        TimeOut 
+        TimeOut ,
+        Completed
     }
 }
