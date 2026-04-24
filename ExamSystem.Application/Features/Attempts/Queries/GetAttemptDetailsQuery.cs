@@ -14,10 +14,12 @@ namespace ExamSystem.Application.Features.Attempts.Queries;
 public class GetAttemptDetailsQuery : IRequest<ApiResponse<AttemptDetailsDto>>
 {
     public Guid AttemptId { get; }
+    public Guid? UserId { get; }
 
-    public GetAttemptDetailsQuery(Guid attemptId)
+    public GetAttemptDetailsQuery(Guid attemptId, Guid? userId = null)
     {
         AttemptId = attemptId;
+        UserId = userId;
     }
 }
 
@@ -32,8 +34,15 @@ public class GetAttemptDetailsQueryHandler : IRequestHandler<GetAttemptDetailsQu
 
     public async Task<ApiResponse<AttemptDetailsDto>> Handle(GetAttemptDetailsQuery request, CancellationToken cancellationToken)
     {
-        var attempt = await _attemptRepo.GetQueryable()
-            .Where(a => a.Id == request.AttemptId && !a.IsDeleted)
+        var query = _attemptRepo.GetQueryable()
+            .Where(a => a.Id == request.AttemptId && !a.IsDeleted);
+
+        if (request.UserId.HasValue)
+        {
+            query = query.Where(a => a.Student.UserId == request.UserId.Value);
+        }
+
+        var attempt = await query
             .Select(a => new AttemptDetailsDto
             {
                 AttemptId = a.Id,
@@ -56,7 +65,7 @@ public class GetAttemptDetailsQueryHandler : IRequestHandler<GetAttemptDetailsQu
                         QuestionText = aa.Question.Text,
                         OrderIndex = aa.Question.OrderIndex,
                         SelectedOptionId = aa.SelectedOptionId,
-                        SelectedOptionText = aa.SelectedOption != null ? aa.SelectedOption.Text : null,
+                        SelectedOptionText = aa.SelectedOption == null ? null : aa.SelectedOption.Text,
                         CorrectOptions = aa.Question.Options
                             .Where(o => o.IsCorrect && !o.IsDeleted)
                             .Select(o => new AttemptOptionDto
@@ -76,8 +85,8 @@ public class GetAttemptDetailsQueryHandler : IRequestHandler<GetAttemptDetailsQu
             return ResponseFactory.Failure<AttemptDetailsDto>("404", "Attempt not found.");
         }
 
-        attempt.TotalScore = attempt.Score ?? attempt.Questions.Sum(q => q.Score ?? 0m);
-
+        attempt.TotalScore = attempt.Score
+            ?? (attempt.Questions?.Sum(q => q.Score ?? 0m) ?? 0m);
         return ResponseFactory.Success(attempt, "200", "Attempt retrieved successfully.");
     }
 }
