@@ -82,11 +82,11 @@ public class GetAttemptDetailsQueryHandler : IRequestHandler<GetAttemptDetailsQu
 
         if (attempt is null)
         {
-            return ResponseFactory.Failure<AttemptDetailsDto>("404", "Attempt not found.");
+            return ResponseFactory.Failure<AttemptDetailsDto>(ResponseCodes.NotFound, "Attempt not found.");
         }
 
         attempt.TotalScore = attempt.Score
             ?? (attempt.Questions?.Sum(q => q.Score ?? 0m) ?? 0m);
-        return ResponseFactory.Success(attempt, "200", "Attempt retrieved successfully.");
+        return ResponseFactory.Success(attempt, ResponseCodes.Ok, "Attempt retrieved successfully.");
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using ExamSystem.API.ViewModels.Attempts;
+using ExamSystem.Application.Common.Responses;
 using ExamSystem.Application.Features.Attempts.Queries;
 using ExamSystem.Application.Interfaces.Auth;
 using MediatR;
@@ -45,7 +46,7 @@ public class StudentAttemptsController : ControllerBase
     {
         var result = await _mediator.Send(new GetAttemptDetailsQuery(id, _userContext.UserId));
 
-        if (result.Code == "404")
+        if (result.Code == ResponseCodes.NotFound)
         {
             return NotFound(result);
         }

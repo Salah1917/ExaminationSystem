@@ -37,5 +37,55 @@ public class AppDBcontext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
         builder.ApplyConfigurationsFromAssembly(typeof(AppDBcontext).Assembly);
     }
 
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        await ApplyAttemptTimingDefaultsAsync(cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
+    }
+
+    public override int SaveChanges()
+    {
+        ApplyAttemptTimingDefaultsAsync(CancellationToken.None).GetAwaiter().GetResult();
+        return base.SaveChanges();
+    }
+
+    private async Task ApplyAttemptTimingDefaultsAsync(CancellationToken cancellationToken)
+    {
+        var addedAttempts = ChangeTracker
+            .Entries<QuizAttempt>()
+            .Where(e => e.State == EntityState.Added)
+            .Select(e => e.Entity)
+            .ToList();
+
+        if (addedAttempts.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var attempt in addedAttempts)
+        {
+            if (attempt.StartTime == default)
+            {
+                attempt.StartTime = DateTime.UtcNow;
+            }
+
+            if (attempt.Deadline != default && attempt.Deadline > attempt.StartTime)
+            {
+                continue;
+            }
+
+            var durationMinutes = await Quizzes
+                .AsNoTracking()
+                .Where(q => q.Id == attempt.QuizId && !q.IsDeleted)
+                .Select(q => (int?)q.DurationMinutes)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (durationMinutes.HasValue && durationMinutes.Value > 0)
+            {
+                attempt.Deadline = attempt.StartTime.AddMinutes(durationMinutes.Value);
+            }
+        }
+    }
+
 
 }
