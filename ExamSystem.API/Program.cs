@@ -1,5 +1,6 @@
 using ExamSystem.Application;
 using ExamSystem.Application.Interfaces.Auth;
+using ExamSystem.API.Filters;
 using ExamSystem.Infrastructure;
 using ExamSystem.API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -13,7 +14,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddScoped<AttemptDeadlineEnforcementFilter>();
+builder.Services.AddControllers(options =>
+{
+    options.Filters.AddService<AttemptDeadlineEnforcementFilter>();
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUserContext, UserContext>();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle

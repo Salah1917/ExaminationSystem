@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using ExamSystem.Application.Common.Responses;
 using ExamSystem.Application.Features.Attempts.Orchestrator;
+using ExamSystem.Application.Features.Attempts.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -42,5 +43,18 @@ public class AttemptsController : ControllerBase
         }
 
         return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/timer")]
+    public async Task<IActionResult> Timer([FromRoute] Guid id)
+    {
+        var result = await _mediator.Send(new GetAttemptTimerQuery(id));
+
+        if (result.Code == ResponseCodes.NotFound)
+        {
+            return NotFound(result);
+        }
+
+        return Ok(new { seconds_remaining = result.Data });
     }
 }
