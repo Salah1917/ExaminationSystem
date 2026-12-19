@@ -1,5 +1,7 @@
 ﻿using ExamSystem.API.ViewModels.Diplomas;
 using ExamSystem.Application.Features.Diplomas.Commands;
+using ExamSystem.Application.Features.Diplomas.Commands.PublishDiploma;
+using ExamSystem.Application.Features.Diplomas.Commands.UnpublishDiploma;
 using ExamSystem.Application.Features.Diplomas.Query;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -84,6 +86,32 @@ namespace ExamSystem.API.Controllers
                 "DIPLOMA_DELETED" => Ok(response),
                 "DIPLOMA_NOT_FOUND" => NotFound(response),
                 "DIPLOMA_HAS_ENROLLMENTS" => Conflict(response),
+                _ => BadRequest(response)
+            };
+        }
+
+        [HttpPatch("{id:guid}/publish")]
+        public async Task<IActionResult> PublishDiploma([FromRoute] Guid id)
+        {
+            var response = await _mediator.Send(new PublishDiplomaCommand(id));
+            return response.Code switch
+            {
+                "200" => Ok(response),
+                "404" => NotFound(response),
+                "409" => Conflict(response),
+                _ => BadRequest(response)
+            };
+        }
+
+        [HttpPatch("{id:guid}/unpublish")]
+        public async Task<IActionResult> UnpublishDiploma([FromRoute] Guid id)
+        {
+            var response = await _mediator.Send(new UnpublishDiplomaCommand(id));
+            return response.Code switch
+            {
+                "200" => Ok(response),
+                "404" => NotFound(response),
+                "409" => Conflict(response),
                 _ => BadRequest(response)
             };
         }
