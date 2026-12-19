@@ -5,7 +5,8 @@
 Examination System is a **single ASP.NET Core 8.0 application** (not a
 microservice mesh). All business logic runs in one process (`ExamSystem.API`),
 talking directly to one SQL Server database (`AppDBcontext`). There is no API
-gateway, no service mesh, no message bus, and no cross-service SQL joins.
+gateway, no service mesh, no message bus, no Redis/MinIO, and no cross-service
+SQL joins.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -35,77 +36,82 @@ gateway, no service mesh, no message bus, and no cross-service SQL joins.
 | Layer | Project | Responsibilities |
 |---|---|---|
 | Presentation | `ExamSystem.API` | REST controllers, JSON `ApiResponse<T>` envelopes, middleware pipeline (correlation ID → exception → content-type → rate-limit → auth → authz → controllers), DI registration, configuration binding |
-| Application | `ExamSystem.Application` | CQRS command/record handlers (MediatR), DTOs, domain interfaces (`IEmailSender`, `IOtpService`, `IPasswordResetService`), common responses, validation rules |
-| Domain | `ExamSystem.Domain` | Entities (`ApplicationUser`, `Student`, `Diploma`, `Quiz`, `Question`, `Option`, `QuizAttempt`, `RefreshToken`, `PasswordResetToken`, `OtpCode`, `LoginAttempt`), enums, value logic |
+| Application | `ExamSystem.Application` | CQRS command/record handlers (MediatR), DTOs, domain interfaces (`IEmailSender`, `IOtpService`, `IPasswordResetService`), common responses (`ApiResponse<T>`, `ResponseCodes`), validation rules |
+| Domain | `ExamSystem.Domain` | Entities (`ApplicationUser`, `Student`, `Diploma`, `Quiz`, `Question`, `Option`, `QuizAttempt`, `AttemptAnswer`, `RefreshToken`, `PasswordResetToken`, `OtpCode`, `LoginAttempt`, `Exam`), enums, value logic |
 | Infrastructure | `ExamSystem.Infrastructure` | EF Core `AppDBcontext` + migrations, Identity (`UserManager<ApplicationUser>`), repositories/services, `IEmailSender` implementations (NoOp / SMTP via MailKit), JWT service, caching |
 
-## Key design decisions
+## Internal communication (in-process)
 
-**1. Single database / single context.** One EF Core `AppDBcontext` owns all
-tables. Soft-delete (`IsDeleted`) is applied to all primary entities; deleted
-rows are filtered globally. `Guid` primary keys; `DateTime` UTC timestamps;
-enum statuses stored as strings.
+There is no network boundary between layers. Handlers are invoked via MediatR
+(`IMediator.Send`) from controllers; domain services (`OtpService`,
+`PasswordResetService`, `RefreshTokenService`, `JwtTokenService`) are
+injected directly. Cross-aggregate coordination happens inside a single
+`AppDBcontext` unit of work — no outbox/event bus.
 
-**2. Token security.** Access tokens are short-lived JWTs (15 min). Refresh
-tokens are stored SHA-256 hashed (`TokenHash`) — never plaintext — grouped in
-reuse-detecting families; replaying a rotated token revokes the whole family.
-The refresh token rides an httpOnly `Secure` `SameSite=Strict` cookie.
-OTP codes and password-reset tokens are also stored hashed.
+| Interaction | Mechanism |
+|---|---|
+| Controller → feature | MediatR `IRequest<ApiResponse<T>>` |
+| Handler → persistence | `AppDBcontext` / repositories |
+| Handler → email | `IEmailSender` (NoOp or MailKit SMTP) |
+| Handler → tokens/caching | `RefreshTokenService`, `JwtTokenService`, `IMemoryCache` |
 
-**3. Command handlers via MediatR.** Each feature (login, register, OTP,
-forgot/reset, start-quiz, publish/unpublish, stats/analytics) is a `record
-XxxCommand : IRequest<ApiResponse<...>>` with a matching handler. Controllers
-never contain business logic.
+## Caching
 
-**4. Email seam.** `IEmailSender` lives in `Application/Interfaces/Email/`;
-two implementations exist in Infrastructure:
-- `NoOpEmailSender` (default for dev): logs recipient + subject only, no
-  delivery, never logs message bodies.
-- `SmtpEmailSender` (MailKit): production SMTP delivery, logs delivery events
-  without body content.
+| Cache | Owner | TTL | Notes |
+|---|---|---|---|
+| Admin stats | `AdminStatsController` | 5 minutes | `total_users`, `active_users_today`, `total_quizzes`, `total_attempts`, `avg_pass_rate` |
+| Admin analytics | `AdminStatsController` | 10 minutes | `pass_rate_by_quiz`, `avg_score_by_diploma`, `attempts_over_time`, `top_failed_questions` |
 
-  Selection happens in `DependencyInjection` based on `Email:Provider`
-  (`NoOp` default, `Smtp` when configured).
+No Redis is used; caching is in-process `IMemoryCache`.
 
-**5. Middleware pipeline order (Program.cs):**
-1. `CorrelationIdMiddleware` — generates/propagates `X-Correlation-ID`, logs
-   structured start/completion
+## Request pipeline (host)
+
+Middleware order in `ExamSystem.API/Program.cs`:
+
+1. `CorrelationIdMiddleware` — assigns/propagates `X-Correlation-ID`, stores in
+   `HttpContext.Items`, logs structured start/completion
 2. `ExceptionHandlingMiddleware` — converts unhandled exceptions to safe
-   `ApiResponse<T>` envelopes; no stack traces or connection strings leaked
+   `ApiResponse<T>` envelopes; no stack traces / connection strings leaked
+   (detailed `ex.Message` only when `IHostEnvironment.IsDevelopment()`)
 3. `ContentTypeMiddleware` — 415 on write endpoints without `application/json`
-4. `RateLimitingMiddleware` — 10 req/min per IP on `login`/`register`/`verify-otp`
-   (429 + `Retry-After`)
+4. `RateLimitingMiddleware` — 10 req/min per IP on `login`/`register`/
+   `verify-otp`/`resend-otp` (429 + `Retry-After`)
 5. `UseAuthentication()` → `UseAuthorization()` → `MapControllers()`
 
-**6. Caching.** `IMemoryCache` — admin stats cached 5 minutes; admin analytics
-cached 10 minutes.
+In Development, Swagger UI is served before the pipeline. `UseHttpsRedirection`
+is applied first.
 
-## Database overview
+## DevOps hand-off guide
 
-One SQL Server database (`AppDBcontext`) with tables:
+> Reference for whoever owns deployment/ops. This branch changes no infra files;
+> the table below is the contract they must satisfy.
 
-| Entity | Notes |
-|---|---|
-| `ApplicationUser` | Identity user; `Email`, `Role` (`Admin`/`Student`), `AccountStatus`, `EmailConfirmed`, lockout fields |
-| `Student` | Student profile provisioned per user |
-| `Diploma` | `Title`, `Description`, `Status` (`Draft`/`Published`) |
-| `Quiz` | `Title`, `DurationMinutes`, `PassScore`, `MaxAttempts`, `Status` |
-| `Question` | Belongs to a quiz |
-| `Option` | `IsCorrect`, belongs to a question |
-| `QuizAttempt` | `InProgress`/`Submitted`/`Completed`/`TimeOut`; `StartTime`, `Deadline` |
-| `AttemptAnswer` | `OrderIndex` (persisted shuffle), selected option |
-| `RefreshToken` | `TokenHash` (SHA-256), `FamilyId`, reuse-detection |
-| `OtpCode` | `CodeHash` (SHA-256), expiry, attempt count |
-| `PasswordResetToken` | `TokenHash`, single-use, 15-min expiry |
-| `LoginAttempt` | Failed-login tracking (max 5 → lockout) |
+**Images & ports.** The single API process listens on the configured ASP.NET Core
+port (default `5000`/`5001` HTTP/HTTPS). No gateway. Direct-debug host port:
+`5000` (HTTP) / `5001` (HTTPS).
 
-Migrations live under `ExamSystem.Infrastructure/Migrations/` and are applied
-via `dotnet ef database update` / `Add-Migration`. No separate migration
-scripts are maintained.
+**Databases.** One SQL Server database (`ExamSystemDb`) created before first boot;
+apply EF Core migrations via `dotnet ef database update` (migrations live under
+`ExamSystem.Infrastructure/Migrations/`). Services do **not** auto-migrate.
+
+**Required configuration** (env vars / user secrets, `Section__Key` naming).
+Shared: `ConnectionStrings__DefaultConnection`, `Jwt__SecretKey` (≥32 chars),
+`Jwt__Issuer=ExamSystem`, `Jwt__Audience=ExamSystemUsers`,
+`Jwt__AccessTokenExpiryMinutes=15`. Email adds
+`Email__Provider` (`NoOp` default / `Smtp`) and, when `Smtp`,
+`Email__Smtp__Host/Port/Username/Password/FromEmail/FromName/UseSsl`.
+**No** Redis/MinIO/Stripe/RabbitMQ keys are required.
+
+**Health & readiness.** This build exposes no dedicated `/health` or `/metrics`
+endpoint; liveness/readiness are left to the host/load-balancer probes hitting
+any authenticated/public endpoint. SMTP is optional — `NoOpEmailSender` is used
+in development; `SmtpEmailSender` (MailKit) in production when
+`Email:Provider=Smtp`.
 
 ## Observability
 
-Structured logging (`ILogger<T>` with named message-template parameters,
-never interpolated secrets/passwords/OTPs/tokens) plus `X-Correlation-ID`
-propagation on every request. Unhandled exceptions become `ApiResponse<T>`
-500 envelopes; stack traces are suppressed in non-Development environments.
+Structured logging (`ILogger<T>` with named message-template parameters, never
+interpolated secrets/passwords/OTPs/tokens) plus `X-Correlation-ID` propagation
+on every request. Unhandled exceptions become `ApiResponse<T>` 500 envelopes;
+stack traces are suppressed outside Development (only `ex.Message` is surfaced
+there).
