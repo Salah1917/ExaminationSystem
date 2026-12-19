@@ -4,6 +4,7 @@ using ExamSystem.Application.Features.Stats.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace ExamSystem.API.Controllers;
 
@@ -13,10 +14,12 @@ namespace ExamSystem.API.Controllers;
 public class AdminStatsController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly ILogger<AdminStatsController> _logger;
 
-    public AdminStatsController(IMediator mediator)
+    public AdminStatsController(IMediator mediator, ILogger<AdminStatsController> logger)
     {
         _mediator = mediator;
+        _logger = logger;
     }
 
     /// <summary>
@@ -26,6 +29,11 @@ public class AdminStatsController : ControllerBase
     [HttpGet("stats")]
     public async Task<IActionResult> GetStats()
     {
+        var correlationId = HttpContext.Items["CorrelationId"]?.ToString() ?? "unknown";
+        _logger.LogInformation(
+            "Admin stats requested {CorrelationId}",
+            correlationId);
+
         var result = await _mediator.Send(new GetAdminStatsQuery());
         return Ok(result);
     }
@@ -40,6 +48,14 @@ public class AdminStatsController : ControllerBase
         [FromQuery(Name = "to")] DateTime? to,
         [FromQuery(Name = "diploma_id")] Guid? diplomaId)
     {
+        var correlationId = HttpContext.Items["CorrelationId"]?.ToString() ?? "unknown";
+        _logger.LogInformation(
+            "Admin analytics requested {From} {To} {DiplomaId} {CorrelationId}",
+            from,
+            to,
+            diplomaId,
+            correlationId);
+
         var result = await _mediator.Send(new GetAdminAnalyticsQuery(from, to, diplomaId));
         return Ok(result);
     }

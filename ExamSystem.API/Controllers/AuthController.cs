@@ -11,6 +11,7 @@ using ExamSystem.Application.IdentityFeatures.ResetPassword.Commands;
 using ExamSystem.Application.IdentityFeatures.VerifyOtp.Commands;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace ExamSystem.API.Controllers
 {
@@ -19,9 +20,11 @@ namespace ExamSystem.API.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IMediator _mediator;
-        public AuthController(IMediator mediator)
+        private readonly ILogger<AuthController> _logger;
+        public AuthController(IMediator mediator, ILogger<AuthController> logger)
         {
             _mediator = mediator;
+            _logger = logger;
         }
 
         [HttpPost("register")]
@@ -68,11 +71,23 @@ namespace ExamSystem.API.Controllers
 
         public async Task<IActionResult> Login(LoginRequestViewModel request)
         {
+            var correlationId = HttpContext.Items["CorrelationId"]?.ToString() ?? "unknown";
+            _logger.LogInformation(
+                "Login attempt {Email} {CorrelationId}",
+                request.Email,
+                correlationId);
+
             var command = new LoginCommand(request.Email, request.Password);
             var response = await _mediator.Send(command);
 
             if (!response.Success)
             {
+                _logger.LogWarning(
+                    "Login failed {Email} {Code} {CorrelationId}",
+                    request.Email,
+                    response.Code,
+                    correlationId);
+
                 return response.Code switch
                 {
                     "EMAIL_NOT_CONFIRMED" => StatusCode(StatusCodes.Status403Forbidden, response),
@@ -84,6 +99,11 @@ namespace ExamSystem.API.Controllers
                     _ => BadRequest(response)
                 };
             }
+
+            _logger.LogInformation(
+                "Login success {Email} {CorrelationId}",
+                request.Email,
+                correlationId);
 
             var refreshToken = response.Data!.RefreshToken;
             var refreshTokenExpiresAtUtc = response.Data.RefreshTokenExpiresAtUtc;
@@ -105,17 +125,31 @@ namespace ExamSystem.API.Controllers
         [HttpPost("refresh")]
         public async Task<IActionResult> Refresh()
         {
+            var correlationId = HttpContext.Items["CorrelationId"]?.ToString() ?? "unknown";
             var refreshToken = Request.Cookies["refreshToken"];
             if (string.IsNullOrEmpty(refreshToken))
             {
+                _logger.LogWarning(
+                    "Refresh attempt missing refresh token cookie {CorrelationId}",
+                    correlationId);
+
                 return Unauthorized(ResponseFactory.Failure<string>("MISSING_REFRESH_TOKEN", "Refresh token cookie is missing."));
             }
+
+            _logger.LogInformation(
+                "Refresh attempt {CorrelationId}",
+                correlationId);
 
             var command = new RefreshTokenCommand(refreshToken);
             var result = await _mediator.Send(command);
 
             if (!result.Success)
             {
+                _logger.LogWarning(
+                    "Refresh failed {Code} {CorrelationId}",
+                    result.Code,
+                    correlationId);
+
                 return result.Code switch
                 {
                     "REFRESH_TOKEN_REUSE_DETECTED" => StatusCode(StatusCodes.Status401Unauthorized, result),
@@ -125,6 +159,10 @@ namespace ExamSystem.API.Controllers
                     _ => BadRequest(result)
                 };
             }
+
+            _logger.LogInformation(
+                "Refresh success {CorrelationId}",
+                correlationId);
 
             var newRefreshToken = result.Data!.RefreshToken;
             var newRefreshTokenExpiresAt = result.Data.RefreshTokenExpiresAtUtc;

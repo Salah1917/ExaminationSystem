@@ -3,6 +3,7 @@ using ExamSystem.Application.DTOs.Auth;
 using ExamSystem.Application.Interfaces.Auth;
 using ExamSystem.Domain.Enums;
 using MediatR;
+using Microsoft.Extensions.Logging;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,15 +15,18 @@ namespace ExamSystem.Application.IdentityFeatures.RefreshToken.Commands
         private readonly IRefreshTokenService refreshTokenService;
         private readonly IJwtTokenService jwtTokenService;
         private readonly IIdentityService identityService;
+        private readonly ILogger<RefreshTokenCommandHandler> _logger;
 
         public RefreshTokenCommandHandler(
             IRefreshTokenService refreshTokenService,
             IJwtTokenService jwtTokenService,
-            IIdentityService identityService)
+            IIdentityService identityService,
+            ILogger<RefreshTokenCommandHandler> logger)
         {
             this.refreshTokenService = refreshTokenService;
             this.jwtTokenService = jwtTokenService;
             this.identityService = identityService;
+            this._logger = logger;
         }
 
         public async Task<ApiResponse<AuthTokensDto>> Handle(
@@ -33,6 +37,11 @@ namespace ExamSystem.Application.IdentityFeatures.RefreshToken.Commands
 
             if (!rotation.Success)
             {
+                _logger.LogWarning(
+                    "Refresh token exchange failed {Code} {CorrelationId}",
+                    rotation.ErrorCode ?? "UNKNOWN",
+                    "refresh");
+
                 return rotation.ErrorCode switch
                 {
                     "REFRESH_TOKEN_REUSE_DETECTED" => ResponseFactory.Failure<AuthTokensDto>(
@@ -46,6 +55,10 @@ namespace ExamSystem.Application.IdentityFeatures.RefreshToken.Commands
             var user = await identityService.FindByIdAsync(rotation.UserId);
             if (user == null || user.IsDeleted || user.AccountStatus != AccountStatus.Active)
             {
+                _logger.LogWarning(
+                    "Refresh token exchange failed: account inactive {UserId} {CorrelationId}",
+                    rotation.UserId,
+                    "refresh");
                 return ResponseFactory.Failure<AuthTokensDto>("ACCOUNT_INACTIVE", "Account is inactive.");
             }
 
@@ -54,6 +67,12 @@ namespace ExamSystem.Application.IdentityFeatures.RefreshToken.Commands
 
             var (accessToken, accessTokenExpiration) =
                 await jwtTokenService.GenerateAccessTokenAsync(rotation.UserId, user.Email, role);
+
+            _logger.LogInformation(
+                "Refresh token exchange success {UserId} {Role} {CorrelationId}",
+                rotation.UserId,
+                role,
+                "refresh");
 
             return ResponseFactory.Success(new AuthTokensDto
             {

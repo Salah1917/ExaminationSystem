@@ -12,6 +12,7 @@ using ExamSystem.Domain.Entities.Students;
 using ExamSystem.Domain.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ExamSystem.Application.Features.Attempts.Commands.StartQuiz
 {
@@ -22,31 +23,45 @@ namespace ExamSystem.Application.Features.Attempts.Commands.StartQuiz
         private readonly IGenericRepository<QuizAttempt, Guid> _attemptRepo;
         private readonly IGenericRepository<AttemptAnswer, int> _answerRepo;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ILogger<StartQuizCommandHandler> _logger;
 
         public StartQuizCommandHandler(
             IGenericRepository<Student, Guid> studentRepo,
             IGenericRepository<Quiz, Guid> quizRepo,
             IGenericRepository<QuizAttempt, Guid> attemptRepo,
             IGenericRepository<AttemptAnswer, int> answerRepo,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            ILogger<StartQuizCommandHandler> logger)
         {
             _studentRepo = studentRepo;
             _quizRepo = quizRepo;
             _attemptRepo = attemptRepo;
             _answerRepo = answerRepo;
             _unitOfWork = unitOfWork;
+            _logger = logger;
         }
 
         public async Task<ApiResponse<StartQuizResponseDto>> Handle(
             StartQuizCommand request,
             CancellationToken cancellationToken)
         {
+            var correlationId = "start_quiz";
+            _logger.LogInformation(
+                "Start quiz attempt {UserId} {QuizId} {CorrelationId}",
+                request.UserId,
+                request.QuizId,
+                correlationId);
+
             // 1. Resolve student by auth user id
             var student = await _studentRepo.GetQueryable()
                 .FirstOrDefaultAsync(s => s.UserId == request.UserId, cancellationToken);
 
             if (student == null)
             {
+                _logger.LogWarning(
+                    "Start quiz failed: student profile not found {UserId} {CorrelationId}",
+                    request.UserId,
+                    correlationId);
                 return ResponseFactory.Failure<StartQuizResponseDto>(
                     ResponseCodes.NotFound, "Student profile not found.");
             }
@@ -59,6 +74,11 @@ namespace ExamSystem.Application.Features.Attempts.Commands.StartQuiz
 
             if (quiz == null || quiz.Status != QuizStatus.Published)
             {
+                _logger.LogWarning(
+                    "Start quiz failed: quiz not found or not published {QuizId} {Status} {CorrelationId}",
+                    request.QuizId,
+                    quiz?.Status,
+                    correlationId);
                 return ResponseFactory.Failure<StartQuizResponseDto>(
                     ResponseCodes.NotFound, "Quiz not found.");
             }
@@ -73,6 +93,12 @@ namespace ExamSystem.Application.Features.Attempts.Commands.StartQuiz
 
             if (existingAttempt != null)
             {
+                _logger.LogInformation(
+                    "Start quiz resumption: existing in-progress attempt {AttemptId} {UserId} {QuizId} {CorrelationId}",
+                    existingAttempt.Id,
+                    student.Id,
+                    request.QuizId,
+                    correlationId);
                 return ResponseFactory.Failure<StartQuizResponseDto>(
                     ResponseCodes.Conflict,
                     "Attempt already in progress.",
@@ -91,6 +117,12 @@ namespace ExamSystem.Application.Features.Attempts.Commands.StartQuiz
 
             if (quiz.MaxAttempts.HasValue && completedAttempts >= quiz.MaxAttempts.Value)
             {
+                _logger.LogWarning(
+                    "Start quiz failed: max attempts reached {UserId} {QuizId} {CompletedAttempts} {CorrelationId}",
+                    student.Id,
+                    request.QuizId,
+                    completedAttempts,
+                    correlationId);
                 return ResponseFactory.Failure<StartQuizResponseDto>(
                     "403", "Attempt limit reached");
             }
@@ -133,6 +165,14 @@ namespace ExamSystem.Application.Features.Attempts.Commands.StartQuiz
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            _logger.LogInformation(
+                "Quiz started successfully {AttemptId} {UserId} {QuizId} {QuestionCount} {CorrelationId}",
+                attempt.Id,
+                student.Id,
+                request.QuizId,
+                shuffledQuestions.Count,
+                correlationId);
 
             // 7. Return attempt + shuffled questions/options (never correct answers)
             var response = new StartQuizResponseDto

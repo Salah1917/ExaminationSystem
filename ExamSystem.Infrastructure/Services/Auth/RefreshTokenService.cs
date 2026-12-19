@@ -1,6 +1,7 @@
 ﻿using ExamSystem.Application.Interfaces.Auth;
 using ExamSystem.Domain.Entities.Users;
 using ExamSystem.Infrastructure.Repositories;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,10 +14,12 @@ namespace ExamSystem.Infrastructure.Services.Auth
     public class RefreshTokenService : IRefreshTokenService
     {
         private readonly IRefreshTokenRepository refreshTokenRepository;
+        private readonly ILogger<RefreshTokenService> _logger;
 
-        public RefreshTokenService(IRefreshTokenRepository refreshTokenRepository)
+        public RefreshTokenService(IRefreshTokenRepository refreshTokenRepository, ILogger<RefreshTokenService> logger)
         {
             this.refreshTokenRepository = refreshTokenRepository;
+            this._logger = logger;
         }
 
         public async Task RevokeActiveRefreshTokensAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -72,6 +75,9 @@ namespace ExamSystem.Infrastructure.Services.Auth
 
             if (storedToken == null)
             {
+                _logger.LogWarning(
+                    "Refresh token validation failed: token not found {CorrelationId}",
+                    "unknown");
                 result.Success = false;
                 result.ErrorCode = "INVALID_REFRESH_TOKEN";
                 result.ErrorMessage = "Invalid or expired refresh token.";
@@ -80,6 +86,10 @@ namespace ExamSystem.Infrastructure.Services.Auth
 
             if (storedToken.IsRevoked || storedToken.ExpiresAt <= DateTime.UtcNow)
             {
+                _logger.LogWarning(
+                    "Refresh token validation failed: revoked or expired {UserId} {CorrelationId}",
+                    storedToken.UserId,
+                    "unknown");
                 result.Success = false;
                 result.ErrorCode = "REFRESH_TOKEN_REVOKED_OR_EXPIRED";
                 result.ErrorMessage = "Refresh token is revoked or expired.";
@@ -89,6 +99,10 @@ namespace ExamSystem.Infrastructure.Services.Auth
             // Reuse detection: token already marked as used -> token reuse attack
             if (storedToken.IsUsed)
             {
+                _logger.LogWarning(
+                    "Refresh token REUSE DETECTED - revoking token family {UserId} {CorrelationId}",
+                    storedToken.UserId,
+                    "unknown");
                 await RevokeTokenFamilyAsync(storedToken.UserId, cancellationToken);
 
                 result.Success = false;
@@ -126,6 +140,12 @@ namespace ExamSystem.Infrastructure.Services.Auth
             result.UserId = storedToken.UserId;
             result.NewTokenPlaintext = newToken;
             result.NewExpiresAt = newTokenExpiresAt;
+
+            _logger.LogInformation(
+                "Refresh token rotated {UserId} {CorrelationId}",
+                storedToken.UserId,
+                "unknown");
+
             return result;
         }
 
