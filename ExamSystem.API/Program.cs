@@ -1,6 +1,7 @@
 using ExamSystem.Application;
 using ExamSystem.Application.Interfaces.Auth;
 using ExamSystem.API.Filters;
+using ExamSystem.API.Middleware;
 using ExamSystem.Infrastructure;
 using ExamSystem.API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -9,8 +10,11 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
 
-
 var builder = WebApplication.CreateBuilder(args);
+
+// Structured logging is provided by the built-in Microsoft.Extensions.Logging
+// pipeline. Callers must use message templates (named parameters) and never
+// interpolate secrets, passwords, OTPs, or tokens into log messages.
 
 // Add services to the container.
 
@@ -69,6 +73,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// --- Platform hardening middleware (ordered deliberately) ---
+// 1. CorrelationIdMiddleware: traces every request end-to-end (outermost).
+// 2. ExceptionHandlingMiddleware: converts unhandled errors to safe ApiResponse envelopes.
+// 3. ContentTypeMiddleware: rejects non-JSON write bodies with 415.
+// 4. RateLimitingMiddleware: throttles auth endpoints (10 req/min per IP).
+app.UsePlatformHardening();
 
 app.UseAuthentication();
 app.UseAuthorization();
