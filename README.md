@@ -109,18 +109,23 @@ quizzes before publishing, and view analytics.
 
 ## 📚 Documentation
 
+Start at [`docs/README.md`](docs/README.md) for navigation. Full index:
+
 | Document | Location |
 |----------|----------|
-| Requirements (SRS) | `docs/requirements.md` |
+| Documentation index | `docs/README.md` |
+| Requirements (functional + NFR) | `docs/requirements.md` |
+| Software Requirements Specification (formal) | `docs/SRS.md` |
 | Architecture | `docs/architecture.md` |
 | Database Schema | `docs/database-schemas.md` |
 | API Reference | `docs/api-reference.md` |
 | Use Case Diagrams | `docs/diagrams/01-use-case-diagrams.md` |
 | Activity & Flow Diagrams | `docs/diagrams/02-activity-and-flow-diagrams.md` |
 | Class Diagrams | `docs/diagrams/03-class-diagrams.md` |
-| ER Diagrams | `docs/diagrams/04-er-diagrams.md` |
+| Object Diagrams | `docs/diagrams/04-object-diagrams.md` |
 | Sequence Diagrams | `docs/diagrams/05-sequence-diagrams.md` |
-| Architecture & Topology | `docs/diagrams/06-architecture-topology.md` |
+| ER & State Machine Diagrams | `docs/diagrams/06-er-and-state-diagrams.md` |
+| Architecture & Topology | `docs/diagrams/07-architecture-and-topology.md` |
 
 ---
 
