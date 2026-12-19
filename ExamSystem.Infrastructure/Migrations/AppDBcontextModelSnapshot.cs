@@ -47,6 +47,9 @@ namespace ExamSystem.Infrastructure.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uniqueidentifier");
 
@@ -69,12 +72,53 @@ namespace ExamSystem.Infrastructure.Migrations
                     b.ToTable("AttemptAnswers");
                 });
 
-            modelBuilder.Entity("ExamSystem.Domain.Entities.Attempts.QuizAttempt", b =>
+            modelBuilder.Entity("ExamSystem.Domain.Entities.Attempts.AttemptResult", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("ApplicationUserId")
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("Passed")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("QuizId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Score")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AttemptId")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("AttemptResults");
+                });
+
+            modelBuilder.Entity("ExamSystem.Domain.Entities.Attempts.QuizAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -117,8 +161,6 @@ namespace ExamSystem.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationUserId");
-
                     b.HasIndex("QuizId", "Status");
 
                     b.HasIndex("StudentId", "QuizId")
@@ -133,9 +175,6 @@ namespace ExamSystem.Infrastructure.Migrations
             modelBuilder.Entity("ExamSystem.Domain.Entities.Diplomas.Diploma", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("ApplicationUserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -167,8 +206,6 @@ namespace ExamSystem.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationUserId");
-
                     b.HasIndex("Title")
                         .HasFilter("[IsDeleted] = 0");
 
@@ -184,9 +221,6 @@ namespace ExamSystem.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid?>("ApplicationUserId")
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -215,8 +249,6 @@ namespace ExamSystem.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ApplicationUserId");
 
                     b.HasIndex("DiplomaId");
 
@@ -381,6 +413,23 @@ namespace ExamSystem.Infrastructure.Migrations
                     b.ToTable("Quizzes");
                 });
 
+            modelBuilder.Entity("ExamSystem.Domain.Entities.Students.Student", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Students");
+                });
+
             modelBuilder.Entity("ExamSystem.Domain.Entities.Users.OtpCode", b =>
                 {
                     b.Property<int>("Id")
@@ -450,9 +499,6 @@ namespace ExamSystem.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<Guid?>("ApplicationUserId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -482,8 +528,6 @@ namespace ExamSystem.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationUserId");
-
                     b.HasIndex("ExpiresAt");
 
                     b.HasIndex("UserId");
@@ -500,9 +544,6 @@ namespace ExamSystem.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<Guid?>("ApplicationUserId")
-                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -547,8 +588,6 @@ namespace ExamSystem.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationUserId");
-
                     b.HasIndex("ExpiresAt");
 
                     b.HasIndex("Token")
@@ -591,7 +630,8 @@ namespace ExamSystem.Infrastructure.Migrations
 
                     b.Property<string>("FullName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -808,41 +848,53 @@ namespace ExamSystem.Infrastructure.Migrations
                     b.Navigation("SelectedOption");
                 });
 
+            modelBuilder.Entity("ExamSystem.Domain.Entities.Attempts.AttemptResult", b =>
+                {
+                    b.HasOne("ExamSystem.Domain.Entities.Attempts.QuizAttempt", "Attempt")
+                        .WithMany()
+                        .HasForeignKey("AttemptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Attempt");
+                });
+
             modelBuilder.Entity("ExamSystem.Domain.Entities.Attempts.QuizAttempt", b =>
                 {
-                    b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
-                        .WithMany("QuizAttempts")
-                        .HasForeignKey("ApplicationUserId");
-
                     b.HasOne("ExamSystem.Domain.Entities.Quizzes.Quiz", "Quiz")
                         .WithMany("QuizAttempts")
                         .HasForeignKey("QuizId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Quiz");
-                });
+                    b.HasOne("ExamSystem.Domain.Entities.Students.Student", "Student")
+                        .WithMany("QuizAttempts")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-            modelBuilder.Entity("ExamSystem.Domain.Entities.Diplomas.Diploma", b =>
-                {
-                    b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
-                        .WithMany("Diplomas")
-                        .HasForeignKey("ApplicationUserId");
+                    b.Navigation("Quiz");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("ExamSystem.Domain.Entities.Diplomas.Enrollment", b =>
                 {
-                    b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
-                        .WithMany("Enrollments")
-                        .HasForeignKey("ApplicationUserId");
-
                     b.HasOne("ExamSystem.Domain.Entities.Diplomas.Diploma", "Diploma")
                         .WithMany("Enrollments")
                         .HasForeignKey("DiplomaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("ExamSystem.Domain.Entities.Students.Student", "Student")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Diploma");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("ExamSystem.Domain.Entities.Quizzes.Option", b =>
@@ -878,18 +930,31 @@ namespace ExamSystem.Infrastructure.Migrations
                     b.Navigation("Diploma");
                 });
 
+            modelBuilder.Entity("ExamSystem.Domain.Entities.Students.Student", b =>
+                {
+                    b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
+                        .WithOne("Student")
+                        .HasForeignKey("ExamSystem.Domain.Entities.Students.Student", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ExamSystem.Domain.Entities.Users.PasswordResetToken", b =>
                 {
                     b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany("PasswordResetTokens")
-                        .HasForeignKey("ApplicationUserId");
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ExamSystem.Domain.Entities.Users.RefreshToken", b =>
                 {
                     b.HasOne("ExamSystem.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany("RefreshTokens")
-                        .HasForeignKey("ApplicationUserId");
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -974,17 +1039,20 @@ namespace ExamSystem.Infrastructure.Migrations
                     b.Navigation("QuizAttempts");
                 });
 
-            modelBuilder.Entity("ExamSystem.Infrastructure.Identity.ApplicationUser", b =>
+            modelBuilder.Entity("ExamSystem.Domain.Entities.Students.Student", b =>
                 {
-                    b.Navigation("Diplomas");
-
                     b.Navigation("Enrollments");
 
+                    b.Navigation("QuizAttempts");
+                });
+
+            modelBuilder.Entity("ExamSystem.Infrastructure.Identity.ApplicationUser", b =>
+                {
                     b.Navigation("PasswordResetTokens");
 
-                    b.Navigation("QuizAttempts");
-
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("Student");
                 });
 #pragma warning restore 612, 618
         }

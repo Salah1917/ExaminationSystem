@@ -12,6 +12,7 @@ namespace ExamSystem.Domain.Entities.Attempts
         public int Id { get; set; }
         public Guid AttemptId { get; set; }
         public Guid QuestionId { get; set; }
+        public int OrderIndex { get; set; } = 0;
         public Guid? SelectedOptionId { get; set; }
         public bool? IsCorrect { get; set; }
         public DateTime AnsweredAt { get; set; }
