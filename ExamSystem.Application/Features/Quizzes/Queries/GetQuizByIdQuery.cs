@@ -1,4 +1,5 @@
 using ExamSystem.Application.Common.Responses;
+using ExamSystem.Application.DTOs.Quizzes;
 using ExamSystem.Application.Interfaces;
 using ExamSystem.Domain.Entities.Quizzes;
 using MediatR;
@@ -9,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace ExamSystem.Application.Features.Quizzes.Queries
 {
-    public class GetQuizByIdQuery : IRequest<ApiResponse<Quiz>>
+    public class GetQuizByIdQuery : IRequest<ApiResponse<QuizDto>>
     {
         public Guid QuizId { get; set; }
 
@@ -19,7 +20,7 @@ namespace ExamSystem.Application.Features.Quizzes.Queries
         }
     }
 
-    public class GetQuizByIdQueryHandler : IRequestHandler<GetQuizByIdQuery, ApiResponse<Quiz>>
+    public class GetQuizByIdQueryHandler : IRequestHandler<GetQuizByIdQuery, ApiResponse<QuizDto>>
     {
         private readonly IGenericRepository<Quiz, Guid> _quizRepo;
 
@@ -28,16 +29,32 @@ namespace ExamSystem.Application.Features.Quizzes.Queries
             _quizRepo = quizRepo;
         }
 
-        public async Task<ApiResponse<Quiz>> Handle(GetQuizByIdQuery request, CancellationToken cancellationToken)
+        public async Task<ApiResponse<QuizDto>> Handle(GetQuizByIdQuery request, CancellationToken cancellationToken)
         {
             var quiz = await _quizRepo.GetQueryable()
-                .FirstOrDefaultAsync(q => q.Id == request.QuizId && !q.IsDeleted, cancellationToken);
+                .Where(q => q.Id == request.QuizId && !q.IsDeleted)
+                .Select(q => new QuizDto
+                {
+                    Id = q.Id,
+                    DiplomaId = q.DiplomaId,
+                    Title = q.Title,
+                    Instructions = q.Instructions,
+                    DurationMinutes = q.DurationMinutes,
+                    PassScore = q.PassScore,
+                    MaxAttempts = q.MaxAttempts,
+                    Status = q.Status,
+                    PublishedAt = q.PublishedAt,
+                    CreatedAt = q.CreatedAt,
+                    UpdatedAt = q.UpdatedAt
+                })
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (quiz is null)
             {
-                return ResponseFactory.Failure<Quiz>("404", "Quiz not found.");
+                return ResponseFactory.Failure<QuizDto>("404", "Quiz not found.");
             }
 
+            // Questions/options (and their IsCorrect flags) are intentionally excluded to prevent answer leakage.
             return ResponseFactory.Success(quiz, "200", "Quiz retrieved successfully.");
         }
     }

@@ -34,6 +34,13 @@ public class SubmitAttemptCommandHandler : IRequestHandler<SubmitAttemptCommand,
             return ResponseFactory.Failure<SubmitAttemptStateDto>(ResponseCodes.NotFound, "Attempt not found.");
         }
 
+        // Ownership enforcement: a student can only submit their own attempt.
+        // Returning NotFound (not 403) for a foreign attempt avoids confirming that the attempt exists.
+        if (attempt.StudentId != request.UserId)
+        {
+            return ResponseFactory.Failure<SubmitAttemptStateDto>(ResponseCodes.NotFound, "Attempt not found.");
+        }
+
         if (attempt.Quiz is null || attempt.Quiz.IsDeleted)
         {
             return ResponseFactory.Failure<SubmitAttemptStateDto>(ResponseCodes.NotFound, "Quiz not found.");

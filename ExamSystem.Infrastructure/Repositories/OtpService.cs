@@ -49,7 +49,7 @@ public class OtpService : IOtpService
             return new VerifyOtpOutputDto { Success = false, Message = "OTP has expired." };// (false, "OTP has expired.");
         }
 
-        if (otpRecord.CodeHash != verifyOtpInput.Code) // Ideally verify hash if hashed, but text says plain code
+        if (otpRecord.CodeHash != HashOtp(verifyOtpInput.Code)) // Compare against stored hash
         {
             otpRecord.AttemptCount++;
             int attemptsLeft = 5 - otpRecord.AttemptCount;
@@ -118,7 +118,7 @@ public class OtpService : IOtpService
         var newOtp = new OtpCode
         {
             Email = generateOtpInput.Email,
-            CodeHash = randomCode, // CodeHash refers to plain code based on context unless instructed to hash
+            CodeHash = HashOtp(randomCode), // Store SHA-256 hash, never plaintext
             ExpiresAt = DateTime.UtcNow.AddMinutes(10), // Expires in 10m
             AttemptCount = 0,
             ResendCount = emailOtpCount + 1,
@@ -131,6 +131,13 @@ public class OtpService : IOtpService
         _dbContext.OtpCodes.Add(newOtp);
         await _dbContext.SaveChangesAsync();
 
-        return new GenerateOtpOutputDto { Success = true, Message = "OTP generated successfully.", GeneratedOtp = randomCode }; //(true, "OTP generated successfully.", randomCode);
+        return new GenerateOtpOutputDto { Success = true, Message = "OTP generated successfully.", GeneratedOtp = null }; // OTP must be delivered out-of-band (e.g. email); never return it over HTTP
+    }
+
+    private static string HashOtp(string code)
+    {
+        using var sha256 = SHA256.Create();
+        var hashedBytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(code));
+        return Convert.ToBase64String(hashedBytes);
     }
 }

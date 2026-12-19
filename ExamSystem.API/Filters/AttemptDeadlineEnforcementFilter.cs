@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using ExamSystem.Application.Common.Responses;
 using ExamSystem.Application.Features.Attempts.Orchestrator;
@@ -66,9 +67,14 @@ public class AttemptDeadlineEnforcementFilter : IAsyncActionFilter
         if (attempt.Status != AttemptStatus.Submitted &&
             attempt.Status != AttemptStatus.Completed)
         {
+            // The requester is the attempt owner (authenticated via [Authorize] on the controller).
+            var userIdValue = context.HttpContext.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userId = Guid.TryParse(userIdValue, out var uid) ? uid : Guid.Empty;
+
             await _mediator.Send(new SubmitAttemptOrchestratorCommand
             {
-                AttemptId = attemptId
+                AttemptId = attemptId,
+                UserId = userId
             }, context.HttpContext.RequestAborted);
         }
 

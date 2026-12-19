@@ -2,13 +2,14 @@
 using ExamSystem.Application.Features.Diplomas.Commands;
 using ExamSystem.Application.Features.Diplomas.Query;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExamSystem.API.Controllers
 {
     [Route("api/admin/diplomas")]
     [ApiController]
-    //[Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin")]
     public class DiplomasController : ControllerBase
     {
         private readonly IMediator _mediator;

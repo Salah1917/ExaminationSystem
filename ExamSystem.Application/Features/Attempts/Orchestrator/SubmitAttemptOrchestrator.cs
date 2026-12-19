@@ -17,6 +17,7 @@ namespace ExamSystem.Application.Features.Attempts.Orchestrator;
 public class SubmitAttemptOrchestratorCommand : IRequest<ApiResponse<SubmitAttemptResultDto>>, ITransactionalRequest
 {
     public Guid AttemptId { get; set; }
+    public Guid UserId { get; set; }
 }
 
 public class SubmitAttemptOrchestrator : IRequestHandler<SubmitAttemptOrchestratorCommand, ApiResponse<SubmitAttemptResultDto>>
@@ -32,7 +33,7 @@ public class SubmitAttemptOrchestrator : IRequestHandler<SubmitAttemptOrchestrat
 
     public async Task<ApiResponse<SubmitAttemptResultDto>> Handle(SubmitAttemptOrchestratorCommand request, CancellationToken cancellationToken)
     {
-        var submitResult = await _mediator.Send(new SubmitAttemptCommand(request.AttemptId), cancellationToken);
+        var submitResult = await _mediator.Send(new SubmitAttemptCommand(request.AttemptId, request.UserId), cancellationToken);
         if (!submitResult.Success || submitResult.Data is null)
         {
             return ResponseFactory.Failure<SubmitAttemptResultDto>(submitResult.Code, submitResult.Message, submitResult.Errors);

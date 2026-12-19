@@ -14,6 +14,7 @@ namespace ExamSystem.API.Controllers;
 
 [Route("api/admin/quizzes")]
 [ApiController]
+[Authorize(Roles = "Admin")]
 public class AdminQuizzesController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -23,7 +24,6 @@ public class AdminQuizzesController : ControllerBase
         _mediator = mediator;
     }
 
-    //[Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateQuizVM request)
     {
