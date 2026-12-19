@@ -1,5 +1,6 @@
 using ExamSystem.Application.Common.Responses;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -17,16 +18,16 @@ namespace ExamSystem.API.Middleware
     {
         private readonly RequestDelegate _next;
         private readonly ILogger<ExceptionHandlingMiddleware> _logger;
-        private readonly bool _isDevelopment;
+        private readonly IHostEnvironment _environment;
 
         public ExceptionHandlingMiddleware(
             RequestDelegate next,
             ILogger<ExceptionHandlingMiddleware> logger,
-            bool isDevelopment)
+            IHostEnvironment environment)
         {
             _next = next;
             _logger = logger;
-            _isDevelopment = isDevelopment;
+            _environment = environment;
         }
 
         public async Task InvokeAsync(HttpContext context)
@@ -54,7 +55,7 @@ namespace ExamSystem.API.Middleware
                     "An internal server error occurred.",
                     new List<string>
                     {
-                        _isDevelopment ? ex.Message : "Contact support with the correlation ID."
+                        _environment.IsDevelopment() ? ex.Message : "Contact support with the correlation ID."
                     });
 
                 var json = JsonSerializer.Serialize(envelope);
