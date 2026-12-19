@@ -1,8 +1,10 @@
 using ExamSystem.API.ViewModels;
+using ExamSystem.Application.Common.Responses;
 using ExamSystem.Application.DTOs.Auth;
 using ExamSystem.Application.IdentityFeatures.ForgotPassword.Commands;
 using ExamSystem.Application.IdentityFeatures.GenrateOtp.Commands;
 using ExamSystem.Application.IdentityFeatures.Login.Commands;
+using ExamSystem.Application.IdentityFeatures.RefreshToken.Commands;
 using ExamSystem.Application.IdentityFeatures.Register.Orchestrators;
 using ExamSystem.Application.IdentityFeatures.ResendOtp.Commands;
 using ExamSystem.Application.IdentityFeatures.ResetPassword.Commands;
@@ -98,6 +100,50 @@ namespace ExamSystem.API.Controllers
             response.Data.RefreshToken = string.Empty;
 
             return Ok(response);
+        }
+
+        [HttpPost("refresh")]
+        public async Task<IActionResult> Refresh()
+        {
+            var refreshToken = Request.Cookies["refreshToken"];
+            if (string.IsNullOrEmpty(refreshToken))
+            {
+                return Unauthorized(ResponseFactory.Failure<string>("MISSING_REFRESH_TOKEN", "Refresh token cookie is missing."));
+            }
+
+            var command = new RefreshTokenCommand(refreshToken);
+            var result = await _mediator.Send(command);
+
+            if (!result.Success)
+            {
+                return result.Code switch
+                {
+                    "REFRESH_TOKEN_REUSE_DETECTED" => StatusCode(StatusCodes.Status401Unauthorized, result),
+                    "INVALID_REFRESH_TOKEN" => StatusCode(StatusCodes.Status401Unauthorized, result),
+                    "REFRESH_TOKEN_REVOKED_OR_EXPIRED" => StatusCode(StatusCodes.Status401Unauthorized, result),
+                    "ACCOUNT_INACTIVE" => StatusCode(StatusCodes.Status403Forbidden, result),
+                    _ => BadRequest(result)
+                };
+            }
+
+            var newRefreshToken = result.Data!.RefreshToken;
+            var newRefreshTokenExpiresAt = result.Data.RefreshTokenExpiresAtUtc;
+
+            if (!string.IsNullOrEmpty(newRefreshToken) && newRefreshTokenExpiresAt.HasValue)
+            {
+                Response.Cookies.Append("refreshToken", newRefreshToken, new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = true,
+                    SameSite = SameSiteMode.Strict,
+                    Expires = newRefreshTokenExpiresAt.Value,
+                    IsEssential = true
+                });
+            }
+
+            result.Data.RefreshToken = string.Empty;
+
+            return Ok(result);
         }
 
         //takes email and gives a token to validate the reseting

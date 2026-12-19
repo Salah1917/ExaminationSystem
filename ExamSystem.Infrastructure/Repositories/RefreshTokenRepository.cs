@@ -19,6 +19,12 @@ namespace ExamSystem.Infrastructure.Repositories
             await _context.RefreshTokens.AddAsync(token, cancellationToken);
         }
 
+        public async Task<RefreshToken?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default)
+        {
+            return await _context.RefreshTokens
+                .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash && !rt.IsDeleted, cancellationToken);
+        }
+
         public async Task<List<RefreshToken>> GetActiveTokensByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
         {
             return await _context.RefreshTokens

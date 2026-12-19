@@ -1,5 +1,6 @@
 using ExamSystem.Application.DTOs.Auth;
 using ExamSystem.Application.Interfaces.Auth;
+using ExamSystem.Domain.Entities.Students;
 using ExamSystem.Domain.Entities.Users;
 using ExamSystem.Domain.Enums;
 using ExamSystem.Infrastructure.Identity;
@@ -69,6 +70,18 @@ public class OtpService : IOtpService
         user.AccountStatus = AccountStatus.Active;
         user.EmailConfirmed = true;
         await _userManager.UpdateAsync(user);
+
+        // Provision Student profile (idempotent) so the user can start quizzes.
+        var existingStudent = await _dbContext.Students
+            .FirstOrDefaultAsync(s => s.UserId == user.Id);
+        if (existingStudent == null)
+        {
+            await _dbContext.Students.AddAsync(new Student
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id
+            });
+        }
 
         await _dbContext.SaveChangesAsync();
 
