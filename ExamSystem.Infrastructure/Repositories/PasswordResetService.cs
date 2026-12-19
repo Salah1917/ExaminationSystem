@@ -1,9 +1,11 @@
 using ExamSystem.Application.Interfaces.Auth;
+using ExamSystem.Application.Interfaces.Email;
 using ExamSystem.Domain.Entities.Users;
 using ExamSystem.Infrastructure.Identity;
 using ExamSystem.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -13,12 +15,20 @@ public class PasswordResetService : IPasswordResetService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDBcontext _context;
+    private readonly IEmailSender _emailSender;
+    private readonly ILogger<PasswordResetService> _logger;
     private const int TokenExpirationMinutes = 15;
 
-    public PasswordResetService(UserManager<ApplicationUser> userManager, AppDBcontext context)
+    public PasswordResetService(
+        UserManager<ApplicationUser> userManager,
+        AppDBcontext context,
+        IEmailSender emailSender,
+        ILogger<PasswordResetService> logger)
     {
         _userManager = userManager;
         _context = context;
+        _emailSender = emailSender;
+        _logger = logger;
     }
 
     public async Task<(bool Success, string Token, string? Error)> GenerateResetTokenAsync(string email)
@@ -61,6 +71,27 @@ public class PasswordResetService : IPasswordResetService
 
             _context.PasswordResetTokens.Add(resetToken);
             await _context.SaveChangesAsync();
+
+            // Deliver reset token out-of-band via email. Never return the raw token over HTTP.
+            try
+            {
+                await _emailSender.SendEmailAsync(
+                    email,
+                    "Password Reset - ExamSystem",
+                    $"Your password reset token is: {token}. It expires in {TokenExpirationMinutes} minutes.",
+                    isHtml: false);
+
+                _logger.LogInformation(
+                    "Password reset email sent to {Email}",
+                    email);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Failed to send password reset email to {Email}",
+                    email);
+            }
 
             // Return the raw token (should be sent via email)
             return (true, token, null);

@@ -1,5 +1,6 @@
 using ExamSystem.Application.DTOs.Auth;
 using ExamSystem.Application.Interfaces.Auth;
+using ExamSystem.Application.Interfaces.Email;
 using ExamSystem.Domain.Entities.Students;
 using ExamSystem.Domain.Entities.Users;
 using ExamSystem.Domain.Enums;
@@ -8,6 +9,7 @@ using ExamSystem.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 
 namespace ExamSystem.Infrastructure.Repositories;
@@ -17,12 +19,21 @@ public class OtpService : IOtpService
     private readonly AppDBcontext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IMemoryCache _memoryCache;
+    private readonly IEmailSender _emailSender;
+    private readonly ILogger<OtpService> _logger;
 
-    public OtpService(AppDBcontext dbContext, UserManager<ApplicationUser> userManager, IMemoryCache memoryCache)
+    public OtpService(
+        AppDBcontext dbContext,
+        UserManager<ApplicationUser> userManager,
+        IMemoryCache memoryCache,
+        IEmailSender emailSender,
+        ILogger<OtpService> logger)
     {
         _dbContext = dbContext;
         _userManager = userManager;
         _memoryCache = memoryCache;
+        _emailSender = emailSender;
+        _logger = logger;
     }
 
     public async Task<VerifyOtpOutputDto> VerifyOtpAsync(VerifyOtpInputDto verifyOtpInput)
@@ -143,6 +154,27 @@ public class OtpService : IOtpService
 
         _dbContext.OtpCodes.Add(newOtp);
         await _dbContext.SaveChangesAsync();
+
+        // Deliver OTP out-of-band via email. Never return the plaintext code over HTTP.
+        try
+        {
+            await _emailSender.SendEmailAsync(
+                generateOtpInput.Email,
+                "Your ExamSystem OTP Code",
+                $"Your OTP code is: {randomCode}. It expires in 10 minutes.",
+                isHtml: false);
+
+            _logger.LogInformation(
+                "OTP email sent to {Email}",
+                generateOtpInput.Email);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to send OTP email to {Email}",
+                generateOtpInput.Email);
+        }
 
         return new GenerateOtpOutputDto { Success = true, Message = "OTP generated successfully.", GeneratedOtp = null }; // OTP must be delivered out-of-band (e.g. email); never return it over HTTP
     }
