@@ -5,4 +5,4 @@ using MediatR;
 
 namespace ExamSystem.Application.Features.Attempts.Commands.SubmitAttempt;
 
-public record SubmitAttemptCommand(Guid AttemptId) : IRequest<ApiResponse<SubmitAttemptStateDto>>;
+public record SubmitAttemptCommand(Guid AttemptId, Guid UserId) : IRequest<ApiResponse<SubmitAttemptStateDto>>;

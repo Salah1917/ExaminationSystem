@@ -18,19 +18,16 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
         ForgotPasswordCommand request,
         CancellationToken cancellationToken)
     {
-        var (success, token, error) = await _passwordResetService.GenerateResetTokenAsync(request.Email);
+        var (success, _, error) = await _passwordResetService.GenerateResetTokenAsync(request.Email);
 
-        // Always return 200 to prevent email enumeration
-        var response = new ForgotPasswordResponse
-        {
-            Token = token // null if user does not exist
-        };
-
+        // Always return 200 to prevent email enumeration.
+        // The reset token is never returned over HTTP; it must be delivered out-of-band (e.g. email).
+        // NOTE: No email sender is wired up in this repo, so the token is currently not delivered at all.
         return new ApiResponse<ForgotPasswordResponse>
         {
             Success = true,
             Message = "If an account exists with this email, a password reset link has been sent.",
-            Data = response
+            Data = new ForgotPasswordResponse()
         };
     }
 }

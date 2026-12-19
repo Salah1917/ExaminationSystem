@@ -12,6 +12,7 @@ public interface IIdentityService
         string fullName);
 
     Task<UserAuthDto?> FindByEmailAsync(string email);
+    Task<UserAuthDto?> FindByIdAsync(Guid userId);
     Task<bool> CheckPasswordAsync(string email , string password);
     Task<bool> IsLockedOutAsync(Guid userId);
     Task<int> IncrementFailedCountAsync(Guid userId);

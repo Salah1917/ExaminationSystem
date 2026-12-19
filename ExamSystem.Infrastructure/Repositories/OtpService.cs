@@ -1,5 +1,7 @@
 using ExamSystem.Application.DTOs.Auth;
 using ExamSystem.Application.Interfaces.Auth;
+using ExamSystem.Application.Interfaces.Email;
+using ExamSystem.Domain.Entities.Students;
 using ExamSystem.Domain.Entities.Users;
 using ExamSystem.Domain.Enums;
 using ExamSystem.Infrastructure.Identity;
@@ -7,6 +9,7 @@ using ExamSystem.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 
 namespace ExamSystem.Infrastructure.Repositories;
@@ -16,12 +19,21 @@ public class OtpService : IOtpService
     private readonly AppDBcontext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IMemoryCache _memoryCache;
+    private readonly IEmailSender _emailSender;
+    private readonly ILogger<OtpService> _logger;
 
-    public OtpService(AppDBcontext dbContext, UserManager<ApplicationUser> userManager, IMemoryCache memoryCache)
+    public OtpService(
+        AppDBcontext dbContext,
+        UserManager<ApplicationUser> userManager,
+        IMemoryCache memoryCache,
+        IEmailSender emailSender,
+        ILogger<OtpService> logger)
     {
         _dbContext = dbContext;
         _userManager = userManager;
         _memoryCache = memoryCache;
+        _emailSender = emailSender;
+        _logger = logger;
     }
 
     public async Task<VerifyOtpOutputDto> VerifyOtpAsync(VerifyOtpInputDto verifyOtpInput)
@@ -49,7 +61,7 @@ public class OtpService : IOtpService
             return new VerifyOtpOutputDto { Success = false, Message = "OTP has expired." };// (false, "OTP has expired.");
         }
 
-        if (otpRecord.CodeHash != verifyOtpInput.Code) // Ideally verify hash if hashed, but text says plain code
+        if (otpRecord.CodeHash != HashOtp(verifyOtpInput.Code)) // Compare against stored hash
         {
             otpRecord.AttemptCount++;
             int attemptsLeft = 5 - otpRecord.AttemptCount;
@@ -69,6 +81,18 @@ public class OtpService : IOtpService
         user.AccountStatus = AccountStatus.Active;
         user.EmailConfirmed = true;
         await _userManager.UpdateAsync(user);
+
+        // Provision Student profile (idempotent) so the user can start quizzes.
+        var existingStudent = await _dbContext.Students
+            .FirstOrDefaultAsync(s => s.UserId == user.Id);
+        if (existingStudent == null)
+        {
+            await _dbContext.Students.AddAsync(new Student
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id
+            });
+        }
 
         await _dbContext.SaveChangesAsync();
 
@@ -118,7 +142,7 @@ public class OtpService : IOtpService
         var newOtp = new OtpCode
         {
             Email = generateOtpInput.Email,
-            CodeHash = randomCode, // CodeHash refers to plain code based on context unless instructed to hash
+            CodeHash = HashOtp(randomCode), // Store SHA-256 hash, never plaintext
             ExpiresAt = DateTime.UtcNow.AddMinutes(10), // Expires in 10m
             AttemptCount = 0,
             ResendCount = emailOtpCount + 1,
@@ -131,6 +155,34 @@ public class OtpService : IOtpService
         _dbContext.OtpCodes.Add(newOtp);
         await _dbContext.SaveChangesAsync();
 
-        return new GenerateOtpOutputDto { Success = true, Message = "OTP generated successfully.", GeneratedOtp = randomCode }; //(true, "OTP generated successfully.", randomCode);
+        // Deliver OTP out-of-band via email. Never return the plaintext code over HTTP.
+        try
+        {
+            await _emailSender.SendEmailAsync(
+                generateOtpInput.Email,
+                "Your ExamSystem OTP Code",
+                $"Your OTP code is: {randomCode}. It expires in 10 minutes.",
+                isHtml: false);
+
+            _logger.LogInformation(
+                "OTP email sent to {Email}",
+                generateOtpInput.Email);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Failed to send OTP email to {Email}",
+                generateOtpInput.Email);
+        }
+
+        return new GenerateOtpOutputDto { Success = true, Message = "OTP generated successfully.", GeneratedOtp = null }; // OTP must be delivered out-of-band (e.g. email); never return it over HTTP
+    }
+
+    private static string HashOtp(string code)
+    {
+        using var sha256 = SHA256.Create();
+        var hashedBytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(code));
+        return Convert.ToBase64String(hashedBytes);
     }
 }

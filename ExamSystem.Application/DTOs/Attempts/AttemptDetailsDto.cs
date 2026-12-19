@@ -28,12 +28,5 @@ public class AttemptQuestionDto
     public int OrderIndex { get; set; }
     public Guid? SelectedOptionId { get; set; }
     public string? SelectedOptionText { get; set; }
-    public List<AttemptOptionDto> CorrectOptions { get; set; } = new();
     public decimal? Score { get; set; }
-}
-
-public class AttemptOptionDto
-{
-    public Guid OptionId { get; set; }
-    public string Text { get; set; } = string.Empty;
 }
