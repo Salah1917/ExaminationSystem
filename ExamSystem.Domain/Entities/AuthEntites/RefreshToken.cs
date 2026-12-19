@@ -11,6 +11,7 @@ namespace ExamSystem.Domain.Entities.Users
         public int Id { get; set; }
         public Guid UserId { get; set; }
         public string Token { get; set; } = default!;
+        public string TokenHash { get; set; } = default!;
         public DateTime ExpiresAt { get; set; }
         public bool IsUsed { get; set; } = false;
         public DateTime? UsedAt { get; set; }

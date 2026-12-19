@@ -37,7 +37,8 @@ namespace ExamSystem.Application.IdentityFeatures.GenrateOtp.Commands
             await _genericRepository.AddAsync(newOtp);
             await _dbContext.SaveChangesAsync();
 
-            return ResponseFactory.Success("200", "OTP generated and sent successfully", randomCode); // In real scenario, do not return code in response
+            // OTP must be delivered out-of-band (e.g. email); never return the plaintext code over HTTP.
+            return ResponseFactory.Success("200", "OTP generated and sent successfully", null); // In real scenario, do not return code in response
         }
     }
 }

@@ -62,6 +62,24 @@ public class IdentityService : IIdentityService
         };
     }
 
+    public async Task<UserAuthDto?> FindByIdAsync(Guid userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null)
+            return null;
+
+        return new UserAuthDto
+        {
+            Id = user.Id,
+            Email = user.Email,
+            EmailConfirmed = user.EmailConfirmed,
+            IsDeleted = user.IsDeleted,
+            AccessFailedCount = user.AccessFailedCount,
+            LockoutEnd = user.LockoutEnd,
+            AccountStatus = user.AccountStatus
+        };
+    }
+
     public async Task<bool> CheckPasswordAsync(string email , string password)
     {
         var user = await _userManager.FindByEmailAsync(email);

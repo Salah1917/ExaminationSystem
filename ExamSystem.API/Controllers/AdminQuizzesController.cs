@@ -3,7 +3,10 @@ using ExamSystem.Application.DTOs.Questions;
 using ExamSystem.Application.DTOs.Quizzes;
 using ExamSystem.Application.Features.Questions.Orchestrator;
 using ExamSystem.Application.Features.Quizzes.Commands.Create;
+using ExamSystem.Application.Features.Quizzes.Commands.PublishQuiz;
+using ExamSystem.Application.Features.Quizzes.Commands.UnpublishQuiz;
 using ExamSystem.Application.Features.Quizzes.Commands.Update;
+using ExamSystem.Application.Features.Quizzes.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,6 +17,7 @@ namespace ExamSystem.API.Controllers;
 
 [Route("api/admin/quizzes")]
 [ApiController]
+[Authorize(Roles = "Admin")]
 public class AdminQuizzesController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -23,7 +27,6 @@ public class AdminQuizzesController : ControllerBase
         _mediator = mediator;
     }
 
-    //[Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateQuizVM request)
     {
@@ -83,9 +86,51 @@ public class AdminQuizzesController : ControllerBase
             QuizId = quizId,
             Dto = request
         };
-        
+
         var result = await _mediator.Send(command);
 
         return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/validate")]
+    public async Task<IActionResult> Validate([FromRoute] Guid id)
+    {
+        var result = await _mediator.Send(new GetQuizValidationQuery(id));
+
+        if (result.Code == "404")
+        {
+            return NotFound(result);
+        }
+
+        return Ok(result);
+    }
+
+    [HttpPatch("{id:guid}/publish")]
+    public async Task<IActionResult> Publish([FromRoute] Guid id)
+    {
+        var result = await _mediator.Send(new PublishQuizCommand(id));
+
+        return result.Code switch
+        {
+            "200" => Ok(result),
+            "404" => NotFound(result),
+            "409" => Conflict(result),
+            "422" => UnprocessableEntity(result),
+            _ => BadRequest(result)
+        };
+    }
+
+    [HttpPatch("{id:guid}/unpublish")]
+    public async Task<IActionResult> Unpublish([FromRoute] Guid id)
+    {
+        var result = await _mediator.Send(new UnpublishQuizCommand(id));
+
+        return result.Code switch
+        {
+            "200" => Ok(result),
+            "404" => NotFound(result),
+            "409" => Conflict(result),
+            _ => BadRequest(result)
+        };
     }
 }
