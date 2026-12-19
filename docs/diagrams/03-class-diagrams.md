@@ -201,6 +201,7 @@ classDiagram
     +InvokeAsync(context, next)
   }
   class ExceptionHandlingMiddleware {
+    -IHostEnvironment _environment
     +InvokeAsync(context, next)
   }
   class ContentTypeMiddleware {
@@ -209,8 +210,47 @@ classDiagram
   class RateLimitingMiddleware {
     +InvokeAsync(context, next)
   }
-  correlation "1" --> exception : wraps
-  exception --> contentType : next
-  contentType --> rateLimit : next
-  rateLimit --> auth : next
+  class RequestDelegate
+
+  CorrelationIdMiddleware --> RequestDelegate : wraps
+  ExceptionHandlingMiddleware --> RequestDelegate : wraps
+  ContentTypeMiddleware --> RequestDelegate : wraps
+  RateLimitingMiddleware --> RequestDelegate : wraps
+  CorrelationIdMiddleware ..> ExceptionHandlingMiddleware : outer
+  ExceptionHandlingMiddleware ..> ContentTypeMiddleware : next
+  ContentTypeMiddleware ..> RateLimitingMiddleware : next
+  RateLimitingMiddleware ..> Authentication : next
+  ExceptionHandlingMiddleware ..> IHostEnvironment : IsDevelopment()
+```
+
+## Shared building blocks
+
+```mermaid
+classDiagram
+  class ApiResponse~T~ {
+    +bool Success
+    +string Code
+    +string Message
+    +T Data
+    +List~string~ Errors
+  }
+  class ResponseFactory {
+    +Success~T~()
+    +Failure~T~(code, message, errors)
+  }
+  class ResponseCodes {
+    +string NotFound
+    +string Conflict
+    +string ValidationFailed
+  }
+  class IEmailSender {
+    <<interface>>
+    +SendEmailAsync(to, subject, body, isHtml, ct)
+  }
+  class NoOpEmailSender
+  class SmtpEmailSender
+  NoOpEmailSender ..|> IEmailSender
+  SmtpEmailSender ..|> IEmailSender
+  ResponseFactory ..> ApiResponse : builds
+  ResponseCodes : 404/409/422 markers
 ```
