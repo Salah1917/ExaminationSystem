@@ -11,6 +11,7 @@ namespace ExamSystem.API.Controllers;
 
 [Route("api/admin/questions")]
 [ApiController]
+[Authorize(Roles = "Admin")]
 public class AdminQuestionsController : ControllerBase
 {
     private readonly IMediator _mediator;

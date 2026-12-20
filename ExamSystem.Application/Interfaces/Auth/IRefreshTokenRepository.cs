@@ -11,6 +11,7 @@ namespace ExamSystem.Application.Interfaces.Auth
     {
         Task AddAsync(RefreshToken token, CancellationToken cancellationToken = default);
         Task<List<RefreshToken>> GetActiveTokensByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
+        Task<RefreshToken?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default);
         Task SaveChangesAsync(CancellationToken cancellationToken = default);
     }
 }

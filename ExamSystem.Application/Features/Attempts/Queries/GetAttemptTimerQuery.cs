@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ExamSystem.Application.Features.Attempts.Queries;
 
-public record GetAttemptTimerQuery(Guid AttemptId) : IRequest<ApiResponse<int>>;
+public record GetAttemptTimerQuery(Guid AttemptId, Guid UserId) : IRequest<ApiResponse<int>>;
 
 public class GetAttemptTimerQueryHandler : IRequestHandler<GetAttemptTimerQuery, ApiResponse<int>>
 {
@@ -24,7 +24,7 @@ public class GetAttemptTimerQueryHandler : IRequestHandler<GetAttemptTimerQuery,
     {
         var deadline = await _attemptRepo.GetQueryable()
             .AsNoTracking()
-            .Where(a => a.Id == request.AttemptId && !a.IsDeleted)
+            .Where(a => a.Id == request.AttemptId && !a.IsDeleted && a.Student.UserId == request.UserId)
             .Select(a => (DateTime?)a.Deadline)
             .FirstOrDefaultAsync(cancellationToken);
 

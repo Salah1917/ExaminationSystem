@@ -66,14 +66,7 @@ public class GetAttemptDetailsQueryHandler : IRequestHandler<GetAttemptDetailsQu
                         OrderIndex = aa.Question.OrderIndex,
                         SelectedOptionId = aa.SelectedOptionId,
                         SelectedOptionText = aa.SelectedOption == null ? null : aa.SelectedOption.Text,
-                        CorrectOptions = aa.Question.Options
-                            .Where(o => o.IsCorrect && !o.IsDeleted)
-                            .Select(o => new AttemptOptionDto
-                            {
-                                OptionId = o.Id,
-                                Text = o.Text
-                            })
-                            .ToList(),
+                        // Correct options are intentionally NOT returned to the client (anti-cheating).
                         Score = aa.IsCorrect == null ? null : aa.IsCorrect.Value ? 1m : 0m
                     })
                     .ToList()

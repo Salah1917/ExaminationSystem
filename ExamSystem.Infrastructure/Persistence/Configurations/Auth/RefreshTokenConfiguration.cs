@@ -22,6 +22,10 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Auth
                 .HasMaxLength(255)
                 .IsRequired();
 
+            builder.Property(x => x.TokenHash)
+                .HasMaxLength(255)
+                .IsRequired();
+
             builder.Property(x => x.ExpiresAt)
                 .IsRequired();
 
@@ -48,7 +52,7 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Auth
 
             builder.HasIndex(x => x.ExpiresAt);
 
-            builder.HasIndex(x => x.Token).IsUnique();
+            builder.HasIndex(x => x.TokenHash).IsUnique();
         }
     }
 }

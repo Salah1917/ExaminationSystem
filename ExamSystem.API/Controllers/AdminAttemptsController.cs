@@ -4,12 +4,14 @@ using ExamSystem.API.ViewModels.Attempts;
 using ExamSystem.Application.Common.Responses;
 using ExamSystem.Application.Features.Attempts.Queries;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExamSystem.API.Controllers;
 
 [Route("api/admin/attempts")]
 [ApiController]
+[Authorize(Roles = "Admin")]
 public class AdminAttemptsController : ControllerBase
 {
     private readonly IMediator _mediator;

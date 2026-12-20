@@ -16,8 +16,11 @@ namespace ExamSystem.Infrastructure.Persistence.Configurations.Attempts
 
             builder.HasKey(x => x.Id);
 
-            builder.Property(x => x.SelectedOptionId)
-                .IsRequired(false);
+            builder.Property(x => x.QuestionId)
+                .IsRequired();
+
+            builder.Property(x => x.OrderIndex)
+                .IsRequired();
 
             builder.Property(x => x.IsCorrect)
                 .IsRequired(false);

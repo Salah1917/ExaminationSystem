@@ -20,13 +20,13 @@ public class ResendOtpCommandHandler : IRequestHandler<ResendOtpCommand, ApiResp
         if (!result.Success)
             return ResponseFactory.Failure<string>("400", result.Message, null);
 
-        // Simulation: We are returning the OTP directly in the API response data, but normally we'd return success and email it.
+        // OTP must be delivered out-of-band (e.g. email); never return the plaintext code over HTTP.
         var dataResponse = new ApiResponse<string>
         {
             Success = true,
             Code = "200",
             Message = result.Message,
-            Data = result.GeneratedOtp // Simulating the sending here as requested
+            Data = null // result.GeneratedOtp is intentionally null; no email sender is wired up
         };
         
         return dataResponse;

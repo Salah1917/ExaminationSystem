@@ -16,5 +16,4 @@ public class ForgotPasswordCommand : IRequest<ApiResponse<ForgotPasswordResponse
 public class ForgotPasswordResponse
 {
     public string Message { get; set; } = "If an account exists with this email, a password reset link has been sent.";
-    public string? Token { get; set; } // Only for development; in real life it will be an email with a link to reset password
 }

@@ -9,5 +9,8 @@ public class SubmitAttemptCommandValidator : AbstractValidator<SubmitAttemptComm
     {
         RuleFor(x => x.AttemptId)
             .NotEmpty();
+
+        RuleFor(x => x.UserId)
+            .NotEmpty();
     }
 }
